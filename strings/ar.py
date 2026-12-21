@@ -372,4 +372,7 @@ STRINGS: dict[str, str] = {
     'cookies.usage': 'رد على ملف cookies.txt بـ /cookies، أو ابعت /cookies لوحدها عشان تشوف الحالة.',
     'btn.autoleave': '🚪 خروج تلقائي',
     'auto.left': '🚪 الكول فضي، خرجت.',
+    'song.usage': 'استخدم: /song اسم الأغنية — هنزّلها وأبعتهالك ملف.',
+    'song.sending': 'بنزّل وببعته…',
+    'song.too_big': 'الملف {size} ميجا، أكبر من الحد ({limit} ميجا).',
 }

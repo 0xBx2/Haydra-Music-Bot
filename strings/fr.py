@@ -191,4 +191,7 @@ STRINGS = {
     'cookies.usage': "Réponds à un fichier cookies.txt avec /cookies, ou envoie /cookies seul pour voir l'état.",
     'btn.autoleave': '🚪 Sortie auto',
     'auto.left': '🚪 Le vocal est vide, je suis sorti.',
+    'song.usage': "Utilise : /song un titre — je le télécharge et je te l'envoie en fichier.",
+    'song.sending': "Je télécharge, puis j'envoie…",
+    'song.too_big': 'Le fichier fait {size} Mo, au-delà de la limite de {limit} Mo.',
 }

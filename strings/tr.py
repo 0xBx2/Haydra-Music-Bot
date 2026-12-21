@@ -191,4 +191,7 @@ STRINGS = {
     'cookies.usage': 'cookies.txt dosyasına yanıt olarak /cookies yaz, ya da durumu görmek için tek başına /cookies gönder.',
     'btn.autoleave': '🚪 Oto çıkış',
     'auto.left': '🚪 Sohbet boş, çıktım.',
+    'song.usage': 'Şöyle kullan: /song şarkı adı — indirip dosya olarak gönderirim.',
+    'song.sending': 'İndiriyorum, sonra göndereceğim…',
+    'song.too_big': 'Dosya {size} MB, {limit} MB sınırının üstünde.',
 }

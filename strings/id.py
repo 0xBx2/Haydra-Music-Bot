@@ -191,4 +191,7 @@ STRINGS = {
     'cookies.usage': 'Balas file cookies.txt dengan /cookies, atau kirim /cookies saja buat lihat statusnya.',
     'btn.autoleave': '🚪 Keluar otomatis',
     'auto.left': '🚪 Voice chat-nya kosong, aku keluar.',
+    'song.usage': 'Pakai: /song judul lagu — aku unduh lalu kirim sebagai file.',
+    'song.sending': 'Lagi ngunduh, habis itu kukirim…',
+    'song.too_big': 'File-nya {size} MB, lewat batas {limit} MB.',
 }

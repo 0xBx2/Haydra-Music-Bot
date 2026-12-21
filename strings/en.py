@@ -365,4 +365,7 @@ STRINGS: dict[str, str] = {
     'cookies.usage': 'Reply to a cookies.txt file with /cookies, or send /cookies alone to see the status.',
     'btn.autoleave': '🚪 Auto-leave',
     'auto.left': '🚪 The call is empty, I left.',
+    'song.usage': 'Use: /song a song name — I download it and send it as a file.',
+    'song.sending': 'Downloading it, then sending…',
+    'song.too_big': 'The file is {size} MB, over the {limit} MB limit.',
 }

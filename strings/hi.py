@@ -191,4 +191,7 @@ STRINGS = {
     'cookies.usage': 'cookies.txt के जवाब में /cookies भेजो, या सिर्फ़ हालत देखने के लिए अकेला /cookies भेजो।',
     'btn.autoleave': '🚪 अपने आप निकलो',
     'auto.left': '🚪 कॉल खाली है, मैं निकल गया।',
+    'song.usage': 'ऐसे लिखो: /song गाने का नाम — मैं उतारकर फ़ाइल भेज दूँगा।',
+    'song.sending': 'उतार रहा हूँ, फिर भेजूँगा…',
+    'song.too_big': 'फ़ाइल {size} MB है, {limit} MB की सीमा से बड़ी।',
 }

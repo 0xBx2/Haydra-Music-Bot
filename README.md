@@ -16,6 +16,7 @@
 | `/np` | كارت اللي بيتشغّل دلوقتي | الكل |
 | `/voteskip` | تصويت على التخطي | الكل |
 | `/radio` | محطات راديو جاهزة | الكل |
+| `/song <اسم>` | ينزّل الأغنية ويبعتها ملف | الكل |
 | `/skip` | تخطي | مشرف/سودو |
 | `/pause` `/resume` | إيقاف مؤقت وتكملة | مشرف/سودو |
 | `/stop` `/leave` | وقف وخروج | مشرف/سودو |
@@ -61,7 +62,7 @@ helpers/             حاجات مشتركة
   _utils.py            حاجات صغيرة: باراميتر الأمر، الكيبورد، معلومات السيرفر
 plugins/             الأوامر — ملف لكل مجموعة، كل واحد فيه register(ctx)
   start.py             /start /help /id
-  play.py              /play والاختيار والراديو
+  play.py              /play والاختيار والراديو و/song
   controls.py          /skip /pause /resume /stop /np
   queue.py             /queue /loop /shuffle /clear
   votes.py             /voteskip

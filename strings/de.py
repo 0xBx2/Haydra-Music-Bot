@@ -191,4 +191,7 @@ STRINGS = {
     'cookies.usage': 'Antworte auf eine cookies.txt mit /cookies, oder schick /cookies allein für den Status.',
     'btn.autoleave': '🚪 Auto-Verlassen',
     'auto.left': '🚪 Der Call ist leer, ich bin raus.',
+    'song.usage': 'Nutze: /song ein Titel — ich lade ihn runter und schick ihn als Datei.',
+    'song.sending': "Lädt runter, dann schick ich's…",
+    'song.too_big': 'Die Datei ist {size} MB, über dem Limit von {limit} MB.',
 }

@@ -154,6 +154,10 @@ class Msg:
     async def download(self, file_name=None):
         return "/tmp/haydra-tests/downloads/fake.mp3"
 
+    async def reply_document(self, document, caption=None, **kwargs):
+        self.sent.append((caption or "", None))
+        return Reply(self.sent)
+
 
 class Callback:
     def __init__(self, data: str, user_id: int = 2, chat_id: int = -1001):
@@ -407,6 +411,16 @@ async def main() -> int:
     check("الكوكيز للسودو بس", stranger.sent[-1][0] == ar("perm.sudo_only"))
     ctx.config.yt_cookies.unlink(missing_ok=True)
     sources.configure_cookies(None)
+
+    print("\n— /song —")
+    song_ok = Msg("/song amr diab", user_id=2)
+    await h["song"](client, song_ok)
+    check("المستند اتبعت", any("amr diab" in (c or "") for c, _ in song_ok.sent),
+          str(song_ok.sent[-1:]))
+
+    song_empty = Msg("/song", user_id=2)
+    await h["song"](client, song_empty)
+    check("من غير اسم بيقول الاستخدام", song_empty.sent[-1][0] == ar("song.usage"))
 
     print("\n— الخروج التلقائي —")
     await ctx.store.update_settings(-1001, autoleave=True)

@@ -188,3 +188,47 @@ def register(ctx: Ctx) -> None:
     async def play_private(_, message: Message) -> None:
         strings = await ctx.strings(message.chat.id)
         await message.reply_text(strings("play.private_only"))
+
+    @bot.on_message(filters.command("song"))
+    @guarded
+    async def song(_, message: Message) -> None:
+        """نزّل التراك وابعته ملف، بدل ما يتشغّل في الكول."""
+        strings = await ctx.strings(message.chat.id)
+        query = " ".join(message.command[1:]).strip()
+        if not query:
+            await message.reply_text(strings("song.usage"))
+            return
+
+        status = await message.reply_text(strings("play.searching"))
+        try:
+            candidates = await asyncio.to_thread(sources.search, query, 3)
+        except sources.SourceError as exc:
+            await status.edit_text(strings(exc.key, **exc.params))
+            return
+        if not candidates:
+            await status.edit_text(strings("play.no_results", query=query))
+            return
+
+        limit = int((await ctx.store.get_settings(message.chat.id))["max_duration_min"]) * 60
+        await status.edit_text(strings("song.sending"))
+        try:
+            track = await asyncio.to_thread(
+                sources.resolve_candidate, candidates[0], limit, ctx.config.download_dir
+            )
+        except sources.SourceError as exc:
+            await status.edit_text(strings("src.not_playable", reason=strings(exc.key, **exc.params)))
+            return
+
+        path = Path(track.target)
+        max_bytes = ctx.config.telegram_max_mb * 1024 * 1024
+        if path.is_file() and path.stat().st_size > max_bytes:
+            await status.edit_text(strings("song.too_big",
+                                           size=path.stat().st_size // (1024 * 1024),
+                                           limit=ctx.config.telegram_max_mb))
+            return
+
+        try:
+            await message.reply_document(str(path), caption=f"🎵 {track.title}")
+            await status.delete()
+        except Exception:
+            await status.edit_text(strings("err.unknown", error="upload failed"))

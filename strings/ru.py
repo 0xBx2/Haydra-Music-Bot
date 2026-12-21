@@ -191,4 +191,7 @@ STRINGS = {
     'cookies.usage': 'Ответь на cookies.txt командой /cookies, или пришли /cookies отдельно, чтобы увидеть состояние.',
     'btn.autoleave': '🚪 Автовыход',
     'auto.left': '🚪 В канале пусто, я вышел.',
+    'song.usage': 'Используй: /song название — скачаю и пришлю файлом.',
+    'song.sending': 'Скачиваю и отправляю…',
+    'song.too_big': 'Файл {size} МБ, больше лимита в {limit} МБ.',
 }
