@@ -203,4 +203,5 @@ STRINGS = {
     'black.usage': 'Utilise : /blacklist dans le chat, ou /blacklist <chat_id>. /whitelist le débloque.',
     'black.list': '🚫 Chats bloqués ({count}) :\n{lines}',
     'black.refused': '🚫 Le bot est désactivé dans ce chat.',
+    'btn.cleanmode': '🧹 Nettoyage auto',
 }

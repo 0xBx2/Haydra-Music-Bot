@@ -203,4 +203,5 @@ STRINGS = {
     'black.usage': 'Şöyle kullan: sohbetin içinde /blacklist, ya da /blacklist <chat_id>. /whitelist kaldırır.',
     'black.list': '🚫 Kara listedeki sohbetler ({count}):\n{lines}',
     'black.refused': '🚫 Bot bu sohbette kapalı.',
+    'btn.cleanmode': '🧹 Oto temizlik',
 }

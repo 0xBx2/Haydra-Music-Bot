@@ -384,4 +384,5 @@ STRINGS: dict[str, str] = {
     'black.usage': 'استخدم: /blacklist في الشات، أو /blacklist <chat_id>. و/whitelist بيفك الحظر.',
     'black.list': '🚫 الشاتات المحظورة ({count}):\n{lines}',
     'black.refused': '🚫 البوت موقوف في الشات ده.',
+    'btn.cleanmode': '🧹 مسح تلقائي',
 }

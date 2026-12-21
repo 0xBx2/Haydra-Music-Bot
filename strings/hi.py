@@ -203,4 +203,5 @@ STRINGS = {
     'black.usage': 'ऐसे लिखो: चैट में /blacklist, या /blacklist <chat_id>। /whitelist हटा देता है।',
     'black.list': '🚫 ब्लैकलिस्ट चैट ({count}):\n{lines}',
     'black.refused': '🚫 इस चैट में बॉट बंद है।',
+    'btn.cleanmode': '🧹 अपने आप सफ़ाई',
 }

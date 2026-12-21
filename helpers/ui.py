@@ -80,7 +80,10 @@ def settings_keyboard(strings: Strings, settings: dict) -> InlineKeyboardMarkup:
          InlineKeyboardButton(f"{strings('btn.autoleave')}: "
                               f"{strings('common.on' if settings.get('autoleave', True) else 'common.off')}",
                               callback_data=f"{SETTINGS}:autoleave")],
-        [InlineKeyboardButton(strings("btn.close"), callback_data=f"{SETTINGS}:close")],
+        [InlineKeyboardButton(f"{strings('btn.cleanmode')}: "
+                              f"{strings('common.on' if settings.get('cleanmode') else 'common.off')}",
+                              callback_data=f"{SETTINGS}:cleanmode"),
+         InlineKeyboardButton(strings("btn.close"), callback_data=f"{SETTINGS}:close")],
     ])
 
 

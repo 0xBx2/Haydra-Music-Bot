@@ -203,4 +203,5 @@ STRINGS = {
     'black.usage': 'این\u200cطور بنویس: /blacklist داخل چت، یا /blacklist <chat_id>. /whitelist بلاک را برمی\u200cدارد.',
     'black.list': '🚫 چت\u200cهای بلاک\u200cشده ({count}):\n{lines}',
     'black.refused': '🚫 ربات در این چت خاموش است.',
+    'btn.cleanmode': '🧹 پاک\u200cسازی خودکار',
 }

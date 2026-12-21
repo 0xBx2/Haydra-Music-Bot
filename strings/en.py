@@ -377,4 +377,5 @@ STRINGS: dict[str, str] = {
     'black.usage': 'Use: /blacklist inside the chat, or /blacklist <chat_id>. /whitelist lifts it.',
     'black.list': '🚫 Blacklisted chats ({count}):\n{lines}',
     'black.refused': '🚫 The bot is switched off in this chat.',
+    'btn.cleanmode': '🧹 Auto-clean',
 }

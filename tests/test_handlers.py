@@ -142,6 +142,7 @@ class Msg:
         self.reply_to_message = reply_to
         self.sent: list = []
         self.id = 1
+        self.deleted = False
 
     async def reply_text(self, text, reply_markup=None, **kwargs):
         self.sent.append((text, reply_markup))
@@ -150,6 +151,9 @@ class Msg:
     async def edit_text(self, text, reply_markup=None, **kwargs):
         self.sent.append((text, reply_markup))
         return Reply(self.sent)
+
+    async def delete(self):
+        self.deleted = True
 
     async def download(self, file_name=None):
         return "/tmp/haydra-tests/downloads/fake.mp3"
@@ -494,6 +498,28 @@ async def main() -> int:
     await ctx.player.stop(-1001)
     await ctx.store.update_settings(-1001, autoleave=True)
     voice.participants = 3
+
+    print("\n— المسح التلقائي —")
+    await ctx.store.update_settings(-1001, cleanmode=False)
+    off = Msg("/ping")
+    await h["ping"](client, off)
+    await asyncio.sleep(0.05)
+    check("مقفول: الأمر بيفضل", off.deleted is False)
+
+    await ctx.store.update_settings(-1001, cleanmode=True, clean_delay=0)
+    on = Msg("/ping")
+    await h["ping"](client, on)
+    await asyncio.sleep(0.05)
+    check("مفعّل: الأمر بيتمسح", on.deleted is True)
+
+    card = Callback("set:cleanmode", user_id=1)
+    await h["settings_button"](client, card)
+    await asyncio.sleep(0.05)
+    check("الزرار مايتلغي تلقائي", card.message.deleted is False)
+    check("الزرار بيقلّب الإعداد",
+          (await ctx.store.get_settings(-1001))["cleanmode"] is False)
+
+    await ctx.store.update_settings(-1001, cleanmode=False, clean_delay=30)
 
     print("\n— السودو —")
     add = Msg("/addsudo 12345", user_id=999)

@@ -63,6 +63,10 @@ def register(ctx: Ctx) -> None:
             if nxt == "youtube" and not ctx.config.yt_cookies_ready:
                 nxt = "soundcloud"
             await ctx.store.update_settings(chat_id, source=nxt)
+        elif action == "cleanmode":
+            await ctx.store.update_settings(
+                chat_id, cleanmode=not settings.get("cleanmode", False)
+            )
         elif action == "autoleave":
             await ctx.store.update_settings(
                 chat_id, autoleave=not settings.get("autoleave", True)

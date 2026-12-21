@@ -40,6 +40,8 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "vote_percent": 60,
     "source": "soundcloud",  # soundcloud | radio | youtube
     "autoleave": True,  # يخرج لوحده لما الكول يفضى
+    "cleanmode": False,  # يمسح أمر المستخدم بعد ما يتنفذ
+    "clean_delay": 30,  # ثواني قبل المسح
     "language": "ar",  # ar | en — ملف في strings/
 }
 

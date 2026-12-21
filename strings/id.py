@@ -203,4 +203,5 @@ STRINGS = {
     'black.usage': 'Pakai: /blacklist di dalam chat, atau /blacklist <chat_id>. /whitelist mencabutnya.',
     'black.list': '🚫 Chat diblokir ({count}):\n{lines}',
     'black.refused': '🚫 Bot dimatikan di chat ini.',
+    'btn.cleanmode': '🧹 Bersih otomatis',
 }
