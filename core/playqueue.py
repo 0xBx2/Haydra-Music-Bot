@@ -9,7 +9,7 @@ from __future__ import annotations
 import random
 from dataclasses import dataclass, field
 
-from sources import Track
+from core.sources import Track
 
 LOOP_MODES = ("off", "one", "all")
 

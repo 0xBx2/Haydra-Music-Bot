@@ -25,8 +25,8 @@ import hashlib
 import logging
 from pathlib import Path
 
-import i18n
-from sources import Track, mmss
+from helpers import i18n
+from core.sources import Track, mmss
 
 log = logging.getLogger(__name__)
 

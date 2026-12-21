@@ -1,6 +1,6 @@
 """اختبارات offline للطبقات اللي مش محتاجة تليجرام ولا فويس شات حقيقي.
 
-شغّلها: python tests_offline.py
+شغّلها: python tests/test_offline.py
 """
 
 from __future__ import annotations
@@ -10,23 +10,23 @@ import pathlib
 import sys
 import types
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 
 from pyrogram import Client, enums
 
-import i18n
-import sources
-import storage
-from calls import VoiceChat
+from helpers import i18n
+from core import sources
+from core import storage
+from core.calls import VoiceChat
 from config import Config
-from context import Ctx
-from handlers import register_all
-from permissions import Permissions
-from player import Player
-from playqueue import ChatQueue
-from sources import Candidate, Track
-from storage import Storage
-from thumbs import Thumbnails
+from helpers.context import Ctx
+from plugins import register_all
+from helpers.permissions import Permissions
+from core.player import Player
+from core.playqueue import ChatQueue
+from core.sources import Candidate, Track
+from core.storage import Storage
+from helpers.thumbs import Thumbnails
 
 PASS, FAIL = "✅", "❌"
 failures = []

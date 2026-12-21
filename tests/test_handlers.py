@@ -2,7 +2,7 @@
 
 بنعمل رسالة مزيفة وندوس على الهاندلر المسجل بالاسم، ونتفرج على الرد.
 
-شغّلها: python tests_handlers.py
+شغّلها: python tests/test_handlers.py
 """
 
 from __future__ import annotations
@@ -12,20 +12,20 @@ import pathlib
 import sys
 import types
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 
 from pyrogram import Client, enums
 
-import i18n
-import sources
+from helpers import i18n
+from core import sources
 from config import Config
-from context import Ctx
-from handlers import register_all
-from permissions import Permissions
-from player import Player
-from sources import Candidate, Track
-from storage import Storage
-from thumbs import Thumbnails
+from helpers.context import Ctx
+from plugins import register_all
+from helpers.permissions import Permissions
+from core.player import Player
+from core.sources import Candidate, Track
+from core.storage import Storage
+from helpers.thumbs import Thumbnails
 
 ar = i18n.for_lang("ar")
 

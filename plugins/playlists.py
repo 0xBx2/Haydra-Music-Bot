@@ -1,25 +1,13 @@
-"""بلاي ليست لكل جروب.
-
-بنحفظ نسخة من التراكات نفسها (العنوان، اللينك، المدة)، مش بس أسماؤها،
-عشان لما تحمّلها ترجع زي ما كانت. لو ملف ساوند كلاود اتمسح من التنزيلات،
-الـ Player بينزّله تاني من اللينك المحفوظ.
-"""
+"""البلاي ليست لكل جروب: /saveplaylist /playlists /loadplaylist /delplaylist."""
 
 from __future__ import annotations
-
-import logging
 
 from pyrogram import Client, filters
 from pyrogram.types import Message
 
-from context import Ctx
-from handlers import guarded
-
-log = logging.getLogger(__name__)
-
-
-def _argument(message: Message) -> str:
-    return " ".join(message.command[1:]).strip()
+from helpers.decorators import guarded
+from helpers._utils import argument_of
+from helpers.context import Ctx
 
 
 def register(ctx: Ctx) -> None:
@@ -33,7 +21,7 @@ def register(ctx: Ctx) -> None:
             await message.reply_text(strings("perm.admins_only"))
             return
 
-        name = _argument(message)
+        name = argument_of(message)
         if not name:
             await message.reply_text(strings("pl.usage"))
             return
@@ -45,6 +33,7 @@ def register(ctx: Ctx) -> None:
 
         count = await ctx.store.save_playlist(message.chat.id, name, queue.tracks)
         await message.reply_text(strings("pl.saved", name=name, count=count))
+
 
     @bot.on_message(filters.command("playlists") & filters.group)
     @guarded
@@ -58,6 +47,7 @@ def register(ctx: Ctx) -> None:
                           for name, count in playlists)
         await message.reply_text(strings("pl.list", count=len(playlists), lines=lines))
 
+
     @bot.on_message(filters.command("loadplaylist") & filters.group)
     @guarded
     async def load(_, message: Message) -> None:
@@ -66,7 +56,7 @@ def register(ctx: Ctx) -> None:
             await message.reply_text(strings("perm.admins_only"))
             return
 
-        name = _argument(message)
+        name = argument_of(message)
         if not name:
             await message.reply_text(strings("pl.usage"))
             return
@@ -83,6 +73,7 @@ def register(ctx: Ctx) -> None:
             await ctx.player.start_next(message.chat.id)
         await message.reply_text(strings("pl.loaded", name=name, count=len(tracks)))
 
+
     @bot.on_message(filters.command("delplaylist") & filters.group)
     @guarded
     async def delete(_, message: Message) -> None:
@@ -91,7 +82,7 @@ def register(ctx: Ctx) -> None:
             await message.reply_text(strings("perm.admins_only"))
             return
 
-        name = _argument(message)
+        name = argument_of(message)
         if not name:
             await message.reply_text(strings("pl.usage"))
             return

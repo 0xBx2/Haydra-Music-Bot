@@ -11,15 +11,15 @@ from dataclasses import dataclass, field
 
 from pyrogram import Client
 
-import i18n
-from calls import VoiceChat
+from helpers import i18n
+from core.calls import VoiceChat
 from config import Config
-from permissions import Permissions
-from player import Player
-from sources import Candidate
-from i18n import Strings
-from storage import Storage
-from thumbs import Thumbnails
+from helpers.permissions import Permissions
+from core.player import Player
+from core.sources import Candidate
+from helpers.i18n import Strings
+from core.storage import Storage
+from helpers.thumbs import Thumbnails
 
 
 @dataclass

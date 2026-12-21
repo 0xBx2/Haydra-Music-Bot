@@ -21,15 +21,15 @@ from pathlib import Path
 
 from pyrogram import Client
 
-import i18n
-import sources
-from calls import VoiceChat, VoiceChatError
+from helpers import i18n
+from core import sources
+from core.calls import VoiceChat, VoiceChatError
 from config import Config
-from i18n import Strings
-from playqueue import ChatQueue, Queues
-from sources import Track, mmss
-from storage import Storage
-from thumbs import Thumbnails
+from helpers.i18n import Strings
+from core.playqueue import ChatQueue, Queues
+from core.sources import Track, mmss
+from core.storage import Storage
+from helpers.thumbs import Thumbnails
 
 log = logging.getLogger(__name__)
 

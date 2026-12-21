@@ -1,16 +1,12 @@
-"""أوامر البداية والمساعدة."""
+"""أوامر البداية: /start و /help و /id."""
 
 from __future__ import annotations
-
-import logging
 
 from pyrogram import Client, filters
 from pyrogram.types import Message
 
-from context import Ctx
-from handlers import guarded
-
-log = logging.getLogger(__name__)
+from helpers.decorators import guarded
+from helpers.context import Ctx
 
 
 def register(ctx: Ctx) -> None:
@@ -22,11 +18,13 @@ def register(ctx: Ctx) -> None:
         strings = await ctx.strings(message.chat.id)
         await message.reply_text(strings("cmd.start", usage=strings("cmd.usage")))
 
+
     @bot.on_message(filters.command("help"))
     @guarded
     async def help_command(_, message: Message) -> None:
         strings = await ctx.strings(message.chat.id)
         await message.reply_text(strings("cmd.usage"))
+
 
     @bot.on_message(filters.command("id"))
     @guarded

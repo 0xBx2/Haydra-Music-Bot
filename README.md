@@ -33,26 +33,49 @@
 
 ## الملفات
 
-| الملف | سطور | بيعمل إيه |
-| --- | --- | --- |
-| `config.py` | 104 | بيقرا `.env` |
-| `i18n.py` | 100 | محمّل اللغات: مفتاح -> نص، مع fallback |
-| `locales/ar.py` `locales/en.py` | 483 | كل الكلام، مقسّم أقسام |
-| `storage.py` | 241 | Mongo أو الذاكرة: إعدادات، بلاي ليستات، سودو |
-| `sources.py` | 276 | نص/لينك -> تراك |
-| `playqueue.py` | 122 | منطق الطابور لوحده، من غير تليجرام |
-| `calls.py` | 90 | فويس شات (py-tgcalls) |
-| `thumbs.py` | 540 | كارت «بيتشغّل دلوقتي» — خمس ستايلات |
-| `permissions.py` | 56 | مالك / سودو / مشرف |
-| `player.py` | 263 | المايسترو: طابور + فويس + كارت |
-| `context.py` | 57 | صندوق واحد بيمرر لكل الهاندلرز |
-| `handlers/` | 801 | الأوامر نفسها (5 ملفات) |
-| `bot.py` | 133 | التوصيل والتشغيل |
-| `make_session.py` | 34 | جلسة الحساب المساعد |
-| `tests_offline.py` `tests_handlers.py` | 617 | اختبارات من غير تليجرام |
+المشروع مقسوم زي بوتات الموسيقى المعروفة: المحرّك لوحده، الأوامر لوحدها،
+والحاجات المشتركة في مكان واحد.
 
-اقرا بالترتيب: `config` → `i18n` → `storage` → `sources` → `playqueue` →
-`calls` → `thumbs` → `player` → `handlers`.
+```
+config.py            بيقرا .env
+bot.py               التوصيل والتشغيل
+make_session.py      جلسة الحساب المساعد
+core/                المحرّك — مفيش أوامر هنا
+  calls.py             فويس شات (py-tgcalls)
+  player.py            المايسترو: طابور + فويس + كارت
+  playqueue.py         منطق الطابور لوحده، من غير تليجرام
+  sources.py           نص/لينك -> تراك
+  storage.py           Mongo أو الذاكرة: إعدادات، بلاي ليستات، سودو
+helpers/             حاجات مشتركة
+  context.py           صندوق واحد بيمرر لكل الأوامر
+  i18n.py              محمّل اللغات: مفتاح -> نص، مع fallback
+  thumbs.py            كارت «بيتشغّل دلوقتي»
+  permissions.py       مالك / سودو / مشرف
+  decorators.py        @guarded — مفيش خطأ بيختفي من غير ما المستخدم يعرف
+  filters.py           شروط على الرسالة (ملف مردود عليه)
+  _utils.py            حاجات صغيرة: باراميتر الأمر، الكيبورد، معلومات السيرفر
+plugins/             الأوامر — ملف لكل مجموعة، كل واحد فيه register(ctx)
+  start.py             /start /help /id
+  play.py              /play والاختيار والراديو
+  controls.py          /skip /pause /resume /stop /np
+  queue.py             /queue /loop /shuffle /clear
+  votes.py             /voteskip
+  playlists.py         /saveplaylist /playlists /loadplaylist /delplaylist
+  settings.py          /settings /setlang
+  admin.py             /setmax /setvote /setsource
+  sudo.py              /addsudo /delsudo /sudoers
+  stats.py             /stats
+locales/             كل الكلام: ar.py و en.py
+assets/              صورتك للكارت
+tests/               الاختبارات: test_offline.py و test_handlers.py
+```
+
+اقرا بالترتيب: `config` → `helpers/i18n` → `core/storage` → `core/sources` →
+`core/playqueue` → `core/calls` → `helpers/thumbs` → `core/player` →
+`plugins/play`.
+
+عايز تضيف أمر؟ ملف جديد في `plugins/` فيه `register(ctx)`، وسطر في
+`plugins/__init__.py`. ماتلمسش `core/` إلا لو بتغيّر سلوك المحرّك نفسه.
 
 ## التشغيل
 

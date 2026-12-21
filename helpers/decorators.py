@@ -1,15 +1,11 @@
-"""تسجيل كل الأوامر، وغلاف واحد يمنع الأخطاء إنها تختفي.
-
-لو أي هاندلر وقع، المستخدم بيشوف رسالة، والسجل بيحتفظ بالتفاصيل.
-"""
+"""ديكوريتورز مشتركة."""
 
 from __future__ import annotations
 
 import functools
 import logging
 
-import i18n
-from context import Ctx
+from helpers import i18n
 
 log = logging.getLogger(__name__)
 
@@ -34,13 +30,3 @@ def guarded(func):
             return None
 
     return wrapper
-
-
-def register_all(ctx: Ctx) -> None:
-    from . import admin, basic, playback, playlists, settings
-
-    basic.register(ctx)
-    playback.register(ctx)
-    settings.register(ctx)
-    playlists.register(ctx)
-    admin.register(ctx)

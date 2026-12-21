@@ -22,8 +22,8 @@ from typing import Any
 from motor.motor_asyncio import AsyncIOMotorClient
 from pymongo import ReturnDocument
 
-import i18n
-from sources import Track
+from helpers import i18n
+from core.sources import Track
 
 log = logging.getLogger(__name__)
 

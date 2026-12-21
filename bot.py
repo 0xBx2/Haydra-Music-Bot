@@ -31,14 +31,14 @@ from pyrogram import Client
 from pyrogram.methods.utilities.idle import idle
 
 import config as config_module
-import i18n
-from calls import VoiceChat
-from context import Ctx
-from handlers import register_all
-from permissions import Permissions
-from player import Player
-from storage import Storage
-from thumbs import Thumbnails
+from helpers import i18n
+from core.calls import VoiceChat
+from helpers.context import Ctx
+from plugins import register_all
+from helpers.permissions import Permissions
+from core.player import Player
+from core.storage import Storage
+from helpers.thumbs import Thumbnails
 
 logging.basicConfig(
     format="%(asctime)s %(levelname)s %(name)s: %(message)s",

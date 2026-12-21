@@ -15,7 +15,7 @@ import logging
 
 from pyrogram import Client, enums
 
-from storage import Storage
+from core.storage import Storage
 
 log = logging.getLogger(__name__)
 

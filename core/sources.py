@@ -25,7 +25,7 @@ from urllib.parse import urlparse
 import yt_dlp
 
 from config import Config
-from i18n import LocalizedError, default as default_strings
+from helpers.i18n import LocalizedError, default as default_strings
 
 log = logging.getLogger(__name__)
 

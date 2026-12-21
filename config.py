@@ -13,7 +13,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-import i18n
+from helpers import i18n
 
 load_dotenv()
 

@@ -19,7 +19,7 @@ from pytgcalls import PyTgCalls, filters
 from pytgcalls.exceptions import NoActiveGroupCall, NotInCallError
 from pytgcalls.types import MediaStream, StreamEnded
 
-from i18n import LocalizedError
+from helpers.i18n import LocalizedError
 
 log = logging.getLogger(__name__)
 
