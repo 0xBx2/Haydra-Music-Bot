@@ -12,7 +12,7 @@
 
 from __future__ import annotations
 
-from . import ar, en
+from . import ar, de, en, es, fa, fr, hi, id, ru, tr
 
 DEFAULT = "ar"
 
@@ -20,6 +20,14 @@ DEFAULT = "ar"
 LANGUAGES: dict[str, object] = {
     "ar": ar,
     "en": en,
+    "fr": fr,
+    "es": es,
+    "de": de,
+    "ru": ru,
+    "tr": tr,
+    "hi": hi,
+    "id": id,
+    "fa": fa,
 }
 
 

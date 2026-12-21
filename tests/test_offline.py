@@ -296,22 +296,37 @@ def test_i18n() -> None:
     from strings import ar, en
     import strings as strings_pkg
 
-    check("strings: لغتين مسجلين", strings_pkg.codes() == ["ar", "en"], str(strings_pkg.codes()))
+    expected = ["ar", "en", "fr", "es", "de", "ru", "tr", "hi", "id", "fa"]
+    check("strings: عشر لغات مسجلين", strings_pkg.codes() == expected, str(strings_pkg.codes()))
+
+    base = set(ar.STRINGS)
+    for code in expected:
+        module = strings_pkg.module(code)
+        table = set(getattr(module, "STRINGS", {}))
+        missing = sorted(base - table)
+        extra = sorted(table - base)
+        check(f"مفاتيح {code} زي العربي بالظبط", not missing and not extra,
+              f"ناقص {missing[:4]} زيادة {extra[:4]}")
+        check(f"{code}: كل القيم نص مش فاضي",
+              all(isinstance(v, str) and v.strip() for v in module.STRINGS.values()))
+        check(f"{code}: فيه NAME", bool(getattr(module, "NAME", "")))
     check("strings: get_string بترجّع النص",
           strings_pkg.get_string("en", "common.on") == en.STRINGS["common.on"])
     check("strings: مفتاح مش موجود بيرجّع None",
           strings_pkg.get_string("ar", "nope.nope") is None)
 
-    check("اللغتين موجودين", set(i18n.codes()) == {"ar", "en"})
-    check("نفس المفاتيح في الاتنين", set(ar.STRINGS) == set(en.STRINGS),
-          f"فرق: {set(ar.STRINGS) ^ set(en.STRINGS)}")
+    check("العشر لغات موجودين في i18n", set(i18n.codes()) == set(expected))
     check("الافتراضي عربي", i18n.default().code == "ar")
-    check("تطبيع الكود", i18n.normalise("EN-gb") == "en" and i18n.normalise("fr") == "ar")
+    check("تطبيع الكود",
+          i18n.normalise("EN-gb") == "en" and i18n.normalise("FR") == "fr"
+          and i18n.normalise("zz") == "ar")
     check("مفتاح ناقص بيرجع للعربي", i18n.for_lang("en")("ctrl.skipped") != "ctrl.skipped")
     check("مفتاح مش موجود خالص بيرجع نفسه", i18n.for_lang("en")("no.such.key") == "no.such.key")
     check("المعاملات بتشتغل", i18n.for_lang("ar")("vote.added", count=1, needed=2).count("1") == 1)
     check("معامل ناقص مابيكسرش", "{title}" in i18n.for_lang("ar")("play.added"))
     check("الاسم بيتعرض", i18n.name("ar") == "العربية" and i18n.name("en") == "English")
+    check("اسم كل لغة موجود",
+          all(i18n.name(code) and i18n.name(code) != code for code in expected))
 
 
 # ---------- 7) الكارت ----------

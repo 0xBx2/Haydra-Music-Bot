@@ -301,7 +301,7 @@ async def main() -> int:
     check("المساعدة إنجليزي", "Pick a section" in help_en.sent[-1][0],
           help_en.sent[-1][0][:40])
 
-    bad_lang = Msg("/setlang fr", user_id=1)
+    bad_lang = Msg("/setlang zz", user_id=1)
     await h["set_lang"](client, bad_lang)
     check("لغة مش مدعومة بتترفض", (await store.get_settings(-1001))["language"] == "en")
 
