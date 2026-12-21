@@ -13,6 +13,8 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
+import i18n
+
 load_dotenv()
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -25,7 +27,7 @@ class ConfigError(RuntimeError):
 def _text(name: str) -> str:
     value = os.getenv(name, "").strip()
     if not value:
-        raise ConfigError(f"{name} is empty. Copy .env.example to .env and fill it in.")
+        raise ConfigError(i18n.default()("err.cfg.api_id_empty").replace("API_ID", name))
     return value
 
 
@@ -42,8 +44,14 @@ def _id_list(name: str) -> list[int]:
         try:
             ids.append(int(piece))
         except ValueError:
-            raise ConfigError(f"{name} must contain numbers only, got {piece!r}.")
+            raise ConfigError(i18n.default()("err.cfg.ids", name=name, value=repr(piece)))
     return ids
+
+
+def _path(name: str, default: str) -> Path:
+    """مسار نسبي بيبقى جنب البوت، والمطلق زي ما هو."""
+    path = Path(os.getenv(name, default).strip())
+    return path if path.is_absolute() else BASE_DIR / path
 
 
 def _dir(name: str, default: str) -> Path:
@@ -67,6 +75,8 @@ class Config:
     max_track_seconds: int = 15 * 60
     telegram_max_mb: int = 60
     thumb_font: str = ""
+    card_style: str = "classic"
+    avatar_path: Path = field(default_factory=lambda: BASE_DIR / "assets" / "avatar.jpg")
     mongodb_uri: str | None = None
 
 
@@ -74,7 +84,7 @@ def load() -> Config:
     try:
         api_id = int(_text("API_ID"))
     except ValueError as exc:
-        raise ConfigError("API_ID must be a number (copy it from my.telegram.org).") from exc
+        raise ConfigError(i18n.default()("err.cfg.api_id_number")) from exc
 
     return Config(
         api_id=api_id,
@@ -88,5 +98,7 @@ def load() -> Config:
         max_track_seconds=int(os.getenv("MAX_TRACK_MINUTES", "15").strip()) * 60,
         telegram_max_mb=int(os.getenv("TELEGRAM_MAX_MB", "60").strip()),
         thumb_font=os.getenv("THUMB_FONT", "").strip(),
+        card_style=os.getenv("CARD_STYLE", "classic").strip() or "classic",
+        avatar_path=_path("AVATAR_PATH", "assets/avatar.jpg"),
         mongodb_uri=os.getenv("MONGODB_URI", "").strip() or None,
     )

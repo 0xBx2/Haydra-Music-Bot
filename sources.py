@@ -25,12 +25,16 @@ from urllib.parse import urlparse
 import yt_dlp
 
 from config import Config
+from i18n import LocalizedError, default as default_strings
 
 log = logging.getLogger(__name__)
 
 
-class SourceError(RuntimeError):
-    """مش قادر أحوّل اللي اتكتب لحاجة تتشغّل، ودي رسالة للمستخدم."""
+class SourceError(LocalizedError):
+    """مش قادر أحوّل اللي اتكتب لحاجة تتشغّل.
+
+    بنرمي مفتاح ترجمة مش نص، عشان اللي عنده لغة الشات هو اللي يترجمه.
+    """
 
 
 @dataclass
@@ -98,18 +102,18 @@ def _looks_like_url(text: str) -> bool:
 
 def mmss(seconds: int) -> str:
     if seconds <= 0:
-        return "؟"
+        return default_strings()("common.unknown_duration")
     return f"{seconds // 60}:{seconds % 60:02d}"
 
 
-def _clean_error(exc: Exception) -> str:
-    """نحوّل استثناء yt-dlp لسطر واحد المستخدم يقدر يتصرف على أساسه."""
+def _clean_error(exc: Exception) -> tuple[str, dict]:
+    """نحوّل استثناء yt-dlp لمفتاح ترجمة + معاملاته."""
     text = str(exc).replace("ERROR: ", "").strip()
     if "DRM" in text:
-        return "التراك ده محمي بـ DRM على ساوند كلاود، مش بينزل."
+        return "src.drm", {}
     if "404" in text.splitlines()[0]:
-        return "اللينك ده مش موجود (404)."
-    return text.splitlines()[0][:200]
+        return "src.not_found_404", {}
+    return "src.not_playable", {"reason": text.splitlines()[0][:200]}
 
 
 def is_audio_stream(url: str) -> bool:
@@ -137,11 +141,11 @@ def _probe(url: str) -> dict:
     with yt_dlp.YoutubeDL({**BASE_OPTIONS, "skip_download": True}) as ydl:
         info = ydl.extract_info(url, download=False)
     if not info:
-        raise SourceError("مفيش حاجة على اللينك ده.")
+        raise SourceError("src.nothing_on_link")
     if info.get("_type") == "playlist":
         entries = info.get("entries") or []
         if not entries:
-            raise SourceError("اللينك ده بلاي ليست فاضية.")
+            raise SourceError("src.empty_playlist")
         info = entries[0]
     return info
 
@@ -150,7 +154,7 @@ def _fetch(info: dict, download_dir: Path) -> Track:
     """بلوكينج: نزّل أحسن صوت لحاجة عدّت الفحوصات."""
     url = info.get("webpage_url") or info.get("url")
     if not url:
-        raise SourceError("yt-dlp مجابش لينك ينزّل منه.")
+        raise SourceError("src.no_download_link")
 
     options = {**BASE_OPTIONS, "format": "bestaudio/best",
                "outtmpl": str(download_dir / "%(id)s.%(ext)s")}
@@ -159,7 +163,7 @@ def _fetch(info: dict, download_dir: Path) -> Track:
 
     path = Path(ydl.prepare_filename(done))
     if not path.exists():
-        raise SourceError("التنزيل خلص بس الملف مش موجود.")
+        raise SourceError("src.download_missing")
 
     return Track(
         title=done.get("title") or path.stem,
@@ -188,7 +192,7 @@ def search(query: str, limit: int = SEARCH_TRIES) -> list[Candidate]:
             continue
         candidates.append(
             Candidate(
-                title=entry.get("title") or "بدون اسم",
+                title=entry.get("title") or default_strings()("common.untitled"),
                 url=entry["url"],
                 duration=int(entry.get("duration") or 0),
                 uploader=entry.get("uploader") or entry.get("channel") or "",
@@ -218,13 +222,12 @@ def resolve_url(url: str, limit_seconds: int, download_dir: Path) -> Track:
     except SourceError:
         raise
     except Exception as exc:
-        raise SourceError(_clean_error(exc)) from exc
+        key, params = _clean_error(exc)
+        raise SourceError(key, **params) from exc
 
     duration = int(info.get("duration") or 0)
     if _too_long(duration, limit_seconds):
-        raise SourceError(
-            f"التراك ده {mmss(duration)}، أكبر من الحد ({limit_seconds // 60} دقيقة)."
-        )
+        raise SourceError("src.too_long", length=mmss(duration), limit=limit_seconds // 60)
     return _fetch(info, download_dir)
 
 
@@ -253,7 +256,7 @@ async def resolve(query: str, config: Config, limit_seconds: int | None = None) 
     limit = limit_seconds or config.max_track_seconds
     query = query.strip()
     if not query:
-        raise SourceError("اكتب اسم أغنية أو لينك.")
+        raise SourceError("src.empty_query")
 
     local = Path(query)
     if local.is_file():
@@ -262,10 +265,7 @@ async def resolve(query: str, config: Config, limit_seconds: int | None = None) 
     if _looks_like_url(query):
         host = (urlparse(query).hostname or "").lower()
         if any(host == blocked or host.endswith("." + blocked) for blocked in BLOCKED_HOSTS):
-            raise SourceError(
-                "يوتيوب رافض IP السيرفر، فاللينك ده مش هيشتغل. "
-                "استخدم ساوند كلاود أو لينك صوت مباشر أو اسم أغنية."
-            )
+            raise SourceError("src.yt_blocked")
         is_audio = query.lower().endswith(STREAM_SUFFIXES) or await asyncio.to_thread(
             is_audio_stream, query
         )
@@ -273,4 +273,4 @@ async def resolve(query: str, config: Config, limit_seconds: int | None = None) 
             return make_stream_track(query)
         return await asyncio.to_thread(resolve_url, query, limit, config.download_dir)
 
-    raise SourceError("الاسم لوحده محتاج اختيار من نتايج البحث.")
+    raise SourceError("src.name_needs_pick")

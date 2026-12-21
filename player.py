@@ -7,6 +7,8 @@
 
 قفل (lock) لكل جروب عشان لو اتنين عملوا تخطي في نفس اللحظة، مايتشغّلش
 تراكين فوق بعض.
+
+اللغة بتتجاب من إعدادات الشات، فكل جروب بيشوف الرسايل بلغته.
 """
 
 from __future__ import annotations
@@ -19,10 +21,11 @@ from pathlib import Path
 
 from pyrogram import Client
 
+import i18n
 import sources
-import texts
 from calls import VoiceChat, VoiceChatError
 from config import Config
+from i18n import Strings
 from playqueue import ChatQueue, Queues
 from sources import Track, mmss
 from storage import Storage
@@ -57,6 +60,10 @@ class Player:
     def _lock(self, chat_id: int) -> asyncio.Lock:
         return self._locks.setdefault(chat_id, asyncio.Lock())
 
+    async def strings(self, chat_id: int) -> Strings:
+        settings = await self._store.get_settings(chat_id)
+        return i18n.for_lang(settings.get("language"))
+
     async def _say(self, chat_id: int, text: str) -> None:
         try:
             await self._bot.send_message(chat_id, text)
@@ -86,34 +93,35 @@ class Player:
             await self._play(chat_id, track)
 
     async def _play(self, chat_id: int, track: Track) -> None:
+        strings = await self.strings(chat_id)
         settings = await self._store.get_settings(chat_id)
         limit = int(settings["max_duration_min"]) * 60
-        track = await self._refresh_if_needed(chat_id, track, limit)
+
+        track = await self._refresh_if_needed(chat_id, track, limit, strings)
         if track is None:
             return
 
         try:
             await self._voice.play(chat_id, track.target)
         except VoiceChatError as exc:
-            await self._say(chat_id, str(exc))
+            await self._say(chat_id, strings(exc.key, **exc.params))
             return
 
         self.queue(chat_id).paused = False
         played = await self._store.bump_plays(chat_id, track.title)
         log.info("playing %r in %s (#%s)", track.title, chat_id, played)
-        await self._announce(chat_id, track, played)
+        await self._announce(chat_id, track, played, strings)
 
-    async def _refresh_if_needed(self, chat_id: int, track: Track, limit: int) -> Track | None:
+    async def _refresh_if_needed(self, chat_id: int, track: Track, limit: int,
+                                 strings: Strings) -> Track | None:
         """ملف ساوند كلاود قد يكون اتمسح من التنزيلات، بننزّله تاني."""
         if track.source != "soundcloud":
             return track
         if track.target and Path(track.target).exists():
             return track
         if not track.webpage:
-            await self._say(
-                chat_id,
-                texts.NOT_PLAYABLE.format(reason="الملف مش موجود ومفيش لينك أرجّعه منه."),
-            )
+            await self._say(chat_id, strings("src.not_playable",
+                                             reason=strings("src.file_gone")))
             return None
 
         try:
@@ -121,7 +129,8 @@ class Player:
                 sources.resolve_url, track.webpage, limit, self._config.download_dir
             )
         except sources.SourceError as exc:
-            await self._say(chat_id, texts.NOT_PLAYABLE.format(reason=str(exc)))
+            await self._say(chat_id, strings("src.not_playable",
+                                             reason=strings(exc.key, **exc.params)))
             return None
 
         fresh.requester_id = track.requester_id
@@ -132,19 +141,23 @@ class Player:
 
     async def send_card(self, chat_id: int, track: Track, played: int = 0) -> None:
         """ابعت كارت «بيتشغّل دلوقتي» (صورة لو الصور شغالة، وإلا نص)."""
-        await self._announce(chat_id, track, played)
+        strings = await self.strings(chat_id)
+        await self._announce(chat_id, track, played, strings)
 
-    async def _announce(self, chat_id: int, track: Track, played: int) -> None:
-        details = texts.NOW_PLAYING_DETAILS.format(
-            requester=track.requester_name or "حد",
+    async def _announce(self, chat_id: int, track: Track, played: int,
+                        strings: Strings) -> None:
+        loop_mode = self.queue(chat_id).loop
+        details = strings(
+            "np.details",
+            requester=track.requester_name or strings("common.unknown_user"),
             duration=mmss(track.duration),
-            loop=texts.LOOP_NAMES.get(self.queue(chat_id).loop, "مقفول"),
+            loop=strings(f"ctrl.loop_{loop_mode}"),
         )
-        caption = texts.NOW_PLAYING.format(title=track.title, details=details)
+        caption = strings("np.card", title=track.title, details=details)
         if played > 1:
-            caption += f"\n#{played}"
+            caption += "\n" + strings("np.track_number", number=played)
 
-        image = await self._thumbs.get(track)
+        image = await self._thumbs.get(track, strings.code, played)
         try:
             if image is not None:
                 await self._bot.send_photo(chat_id, photo=str(image), caption=caption)
@@ -181,7 +194,8 @@ class Player:
         """الطابور خلص: اطلع من الكول وبلّغ."""
         await self._voice.leave(chat_id)
         self.queue(chat_id).paused = False
-        await self._say(chat_id, texts.QUEUE_ENDED)
+        strings = await self.strings(chat_id)
+        await self._say(chat_id, strings("queue.ended"))
 
     # ---------- التحكم ----------
 

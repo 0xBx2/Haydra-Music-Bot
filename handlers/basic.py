@@ -7,7 +7,6 @@ import logging
 from pyrogram import Client, filters
 from pyrogram.types import Message
 
-import texts
 from context import Ctx
 from handlers import guarded
 
@@ -20,17 +19,19 @@ def register(ctx: Ctx) -> None:
     @bot.on_message(filters.command("start"))
     @guarded
     async def start(_, message: Message) -> None:
-        await message.reply_text(texts.START.format(usage=texts.USAGE))
+        strings = await ctx.strings(message.chat.id)
+        await message.reply_text(strings("cmd.start", usage=strings("cmd.usage")))
 
     @bot.on_message(filters.command("help"))
     @guarded
     async def help_command(_, message: Message) -> None:
-        await message.reply_text(texts.USAGE)
+        strings = await ctx.strings(message.chat.id)
+        await message.reply_text(strings("cmd.usage"))
 
     @bot.on_message(filters.command("id"))
     @guarded
     async def chat_id(_, message: Message) -> None:
-        # مفيد عشان تعرف chat_id بتاع الجروب
+        strings = await ctx.strings(message.chat.id)
         await message.reply_text(
-            f"chat_id: `{message.chat.id}`\nuser_id: `{message.from_user.id}`"
+            strings("cmd.id", chat=message.chat.id, user=message.from_user.id)
         )

@@ -8,12 +8,13 @@
 الملفات بالترتيب اللي تقرا بيه:
 
   config.py       بيقرا .env، ومش بيكلم حد
-  texts.py        كل الكلام اللي البوت بيقوله
+  i18n.py         محمّل اللغات
+  locales/        كل الكلام: ar.py و en.py (قواميس مفتاح -> نص)
   storage.py      Mongo (أو الذاكرة): إعدادات، بلاي ليستات، سودو
   sources.py      نص/لينك -> Track
   playqueue.py    منطق الطابور لوحده
   calls.py        فويس شات (py-tgcalls)
-  thumbs.py       صورة «بيتشغّل دلوقتي»
+  thumbs.py       كارت «بيتشغّل دلوقتي» بخمس ستايلات
   permissions.py  مين مسموحله يعمل إيه
   player.py       المايسترو: طابور + فويس + كارت
   handlers/       الأوامر نفسها
@@ -30,6 +31,7 @@ from pyrogram import Client
 from pyrogram.methods.utilities.idle import idle
 
 import config as config_module
+import i18n
 from calls import VoiceChat
 from context import Ctx
 from handlers import register_all
@@ -50,7 +52,7 @@ def check_ffmpeg() -> None:
     missing = [name for name in ("ffmpeg", "ffprobe") if shutil.which(name) is None]
     if missing:
         raise config_module.ConfigError(
-            f"{' و '.join(missing)} مش موجود. سطّبه: sudo apt install -y ffmpeg"
+            i18n.default()("err.cfg.ffmpeg", missing=" و ".join(missing))
         )
 
 
@@ -80,7 +82,7 @@ async def main() -> None:
     await store.connect()  # مش قاتل: بترجع للذاكرة لو مفيش
 
     voice = VoiceChat(assistant)
-    thumbs = Thumbnails(cfg.cache_dir, cfg.thumb_font)
+    thumbs = Thumbnails(cfg.cache_dir, cfg.thumb_font, cfg.avatar_path, cfg.card_style)
     player = Player(bot, voice, store, thumbs, cfg)
     perms = Permissions(bot, store, cfg.owner_id, cfg.sudo_ids)
 
@@ -102,15 +104,14 @@ async def main() -> None:
         await bot.start()
     except Exception as exc:
         raise config_module.ConfigError(
-            f"تليجرام رفض دخول البوت ({type(exc).__name__}). راجع BOT_TOKEN و API_ID و API_HASH."
+            i18n.default()("err.cfg.bot_login", error=type(exc).__name__)
         ) from exc
 
     try:
         await assistant.start()
     except Exception as exc:
         raise config_module.ConfigError(
-            f"تليجرام رفض دخول المساعد ({type(exc).__name__}). "
-            "شغّل make_session.py تاني وحط SESSION_STRING الجديد."
+            i18n.default()("err.cfg.assistant_login", error=type(exc).__name__)
         ) from exc
 
     await voice.start()
@@ -127,6 +128,6 @@ if __name__ == "__main__":
     try:
         asyncio.run(main())
     except config_module.ConfigError as exc:
-        raise SystemExit(f"مشكلة في الإعداد: {exc}")
+        raise SystemExit(i18n.default()("err.cfg.prefix", error=exc))
     except KeyboardInterrupt:
         pass

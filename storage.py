@@ -22,6 +22,7 @@ from typing import Any
 from motor.motor_asyncio import AsyncIOMotorClient
 from pymongo import ReturnDocument
 
+import i18n
 from sources import Track
 
 log = logging.getLogger(__name__)
@@ -37,10 +38,13 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "vote_skip": True,
     "vote_percent": 60,
     "source": "soundcloud",  # soundcloud | radio
+    "language": "ar",  # ar | en — ملف في locales/
 }
 
-NO_URI_NOTE = "⚠️ مفيش MONGODB_URI، فالإعدادات هتتخزن في الذاكرة وبتضيع مع كل إعادة تشغيل."
-NO_SERVER_NOTE = "⚠️ مش قادر أوصل لـ MongoDB، فهشتغل في الذاكرة لحد ما يرجع."
+# التنبيهات دي بتظهر في الكونسول وقت التشغيل، قبل ما نعرف لغة أي شات،
+# فبتطلع بلغة البوت الافتراضية.
+NO_URI_KEY = "err.db.no_uri"
+NO_SERVER_KEY = "err.db.no_server"
 
 
 def _now() -> datetime:
@@ -79,13 +83,13 @@ class Storage:
 
     async def connect(self) -> bool:
         if not self._uri:
-            log.warning(NO_URI_NOTE)
+            log.warning(i18n.default()(NO_URI_KEY))
             return False
         try:
             client = AsyncIOMotorClient(self._uri, serverSelectionTimeoutMS=4000)
             await client.admin.command("ping")
         except Exception as exc:  # لينك غلط، شبكة، باسورد...
-            log.warning("%s (%s)", NO_SERVER_NOTE, type(exc).__name__)
+            log.warning("%s (%s)", i18n.default()(NO_SERVER_KEY), type(exc).__name__)
             return False
 
         self._client = client
@@ -99,7 +103,7 @@ class Storage:
             self._client.close()
 
     def backend(self) -> str:
-        return "MongoDB" if self.connected else "الذاكرة"
+        return "MongoDB" if self.connected else i18n.default()("admin.database_memory")
 
     # ---------- الشات والإعدادات ----------
 

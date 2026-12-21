@@ -8,7 +8,7 @@ from __future__ import annotations
 import functools
 import logging
 
-import texts
+import i18n
 from context import Ctx
 
 log = logging.getLogger(__name__)
@@ -23,7 +23,7 @@ def guarded(func):
             return await func(client, update, *args, **kwargs)
         except Exception as exc:
             log.exception("handler %s failed", func.__name__)
-            message = texts.UNKNOWN_ERROR.format(error=str(exc)[:160])
+            message = i18n.default()("err.unknown", error=str(exc)[:160])
             try:
                 if hasattr(update, "reply_text"):
                     await update.reply_text(message)

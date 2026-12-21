@@ -19,11 +19,13 @@ from pytgcalls import PyTgCalls, filters
 from pytgcalls.exceptions import NoActiveGroupCall, NotInCallError
 from pytgcalls.types import MediaStream, StreamEnded
 
+from i18n import LocalizedError
+
 log = logging.getLogger(__name__)
 
 
-class VoiceChatError(RuntimeError):
-    """حاجة في الفويس شات وقفتنا، ودي رسالة للمستخدم."""
+class VoiceChatError(LocalizedError):
+    """حاجة في الفويس شات وقفتنا — بمفتاح ترجمة، مش نص جاهز."""
 
 
 class VoiceChat:
@@ -44,9 +46,9 @@ class VoiceChat:
         try:
             await self._call.play(chat_id, MediaStream(target))
         except NoActiveGroupCall as exc:
-            raise VoiceChatError("مفيش فويس شات شغال في الجروب. افتح واحد الأول.") from exc
+            raise VoiceChatError("err.voice.no_call") from exc
         except NotInCallError as exc:
-            raise VoiceChatError("مش قادر أدخل الفويس شات.") from exc
+            raise VoiceChatError("err.voice.cannot_join") from exc
 
     async def pause(self, chat_id: int) -> bool:
         try:

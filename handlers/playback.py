@@ -2,9 +2,10 @@
 clear, radio، والتصويت.
 
 دي أكتر صفحة في البوت، وماشية بترتيب واحد:
-  1. نتأكد من الصلاحية (لو الأمر محتاج)
-  2. نحوّل اللي المستخدم كتبه لـ Track
-  3. نبعته للـ Player، وهو اللي بيتصرف في الطابور والفويس
+  1. نجيب لغة الشات (كل النصوص بتيجي منها)
+  2. نتأكد من الصلاحية (لو الأمر محتاج)
+  3. نحوّل اللي المستخدم كتبه لـ Track
+  4. نبعته للـ Player، وهو اللي بيتصرف في الطابور والفويس
 """
 
 from __future__ import annotations
@@ -18,9 +19,9 @@ from pyrogram import Client, filters
 from pyrogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
 
 import sources
-import texts
 from context import Ctx
 from handlers import guarded
+from i18n import Strings
 from sources import Track, mmss
 
 log = logging.getLogger(__name__)
@@ -33,27 +34,27 @@ def _media(message: Message):
     return reply.audio or reply.voice or reply.document or reply.video_note
 
 
-async def _telegram_track(ctx: Ctx, reply: Message, limit: int) -> Track:
+async def _telegram_track(ctx: Ctx, reply: Message, limit: int, strings: Strings) -> Track:
     """ملف مبعوت في تليجرام: ننزّله ونشغّله من غير أي موقع."""
     media = _media(reply)
     size = getattr(media, "file_size", 0) or 0
     max_bytes = ctx.config.telegram_max_mb * 1024 * 1024
     if size > max_bytes:
         raise sources.SourceError(
-            texts.FILE_TOO_BIG.format(size=size // (1024 * 1024), limit=ctx.config.telegram_max_mb)
+            "play.file_too_big",
+            size=size // (1024 * 1024),
+            limit=ctx.config.telegram_max_mb,
         )
 
     duration = int(getattr(media, "duration", 0) or 0)
     if duration and duration > limit:
-        raise sources.SourceError(
-            texts.TOO_LONG.format(length=mmss(duration), limit=limit // 60)
-        )
+        raise sources.SourceError("src.too_long", length=mmss(duration), limit=limit // 60)
 
     path = await reply.download(file_name=str(ctx.config.download_dir) + "/")
     title = (
         getattr(media, "title", None)
         or getattr(media, "file_name", None)
-        or "ملف تليجرام"
+        or strings("play.telegram_title")
     )
     return Track(title=title, target=str(path), source="telegram", duration=duration)
 
@@ -75,39 +76,42 @@ def register(ctx: Ctx) -> None:
     @guarded
     async def play(_, message: Message) -> None:
         chat_id = message.chat.id
+        strings = await ctx.strings(chat_id)
         query = " ".join(message.command[1:]).strip()
         settings = await ctx.store.get_settings(chat_id)
         limit = int(settings["max_duration_min"]) * 60
 
         # 1) رد على ملف صوتي
         if not query and _media(message):
-            status = await message.reply_text(texts.FILE_DOWNLOADING)
+            status = await message.reply_text(strings("play.file_downloading"))
             try:
-                track = await _telegram_track(ctx, message.reply_to_message, limit)
+                track = await _telegram_track(ctx, message.reply_to_message, limit, strings)
             except sources.SourceError as exc:
-                await status.edit_text(str(exc))
+                await status.edit_text(strings(exc.key, **exc.params))
                 return
             track.requester_id = message.from_user.id
             track.requester_name = message.from_user.first_name
-            await status.edit_text(texts.FILE_READY.format(title=track.title))
+            await status.edit_text(strings("play.file_ready", title=track.title))
             position = await ctx.player.enqueue(chat_id, track)
             if position > 1:
                 await message.reply_text(
-                    texts.ADDED_TO_QUEUE.format(title=track.title, position=position)
+                    strings("play.added", title=track.title, position=position)
                 )
             return
 
         if not query:
-            await message.reply_text(texts.EMPTY_QUERY)
+            await message.reply_text(strings("play.empty_query"))
             return
 
         # 2) لينك أو مسار ملف
         if query.startswith(("http://", "https://")) or Path(query).is_file():
-            status = await message.reply_text(texts.SEARCHING)
+            status = await message.reply_text(strings("play.searching"))
             try:
                 track = await sources.resolve(query, ctx.config, limit)
             except sources.SourceError as exc:
-                await status.edit_text(texts.NOT_PLAYABLE.format(reason=str(exc)))
+                await status.edit_text(
+                    strings("src.not_playable", reason=strings(exc.key, **exc.params))
+                )
                 return
             track.requester_id = message.from_user.id
             track.requester_name = message.from_user.first_name
@@ -115,25 +119,26 @@ def register(ctx: Ctx) -> None:
             position = await ctx.player.enqueue(chat_id, track)
             if position > 1:
                 await message.reply_text(
-                    texts.ADDED_TO_QUEUE.format(title=track.title, position=position)
+                    strings("play.added", title=track.title, position=position)
                 )
             return
 
         # 3) اسم: بحث ونختار
-        status = await message.reply_text(texts.SEARCHING)
+        status = await message.reply_text(strings("play.searching"))
         if settings["source"] == "radio":
             candidates = sources.search_stations(query)
         else:
             candidates = await asyncio.to_thread(sources.search, query)
 
         if not candidates:
-            await status.edit_text(texts.NO_RESULTS.format(query=query))
+            await status.edit_text(strings("play.no_results", query=query))
             return
 
         key = uuid.uuid4().hex[:8]
         ctx.remember(key, chat_id, candidates)
         labels = [f"{i + 1}. {c.title[:48]}" for i, c in enumerate(candidates)]
-        await status.edit_text(texts.PICK_ONE, reply_markup=_keyboard("pick", key, labels))
+        await status.edit_text(strings("play.pick"),
+                               reply_markup=_keyboard("pick", key, labels))
 
     # ---------- اختيار نتيجة ----------
 
@@ -141,14 +146,17 @@ def register(ctx: Ctx) -> None:
     @guarded
     async def pick(_, query: CallbackQuery) -> None:
         _, key, index = query.data.split(":")
+        chat_id = query.message.chat.id
+        strings = await ctx.strings(chat_id)
+
         pending = ctx.pending.pop(key, None)
         if pending is None:
-            await query.answer(texts.PICK_GONE, show_alert=True)
+            await query.answer(strings("play.pick_gone"), show_alert=True)
             return
 
         candidate = pending.candidates[int(index)]
         await query.answer()
-        await query.message.edit_text(f"⏳ {candidate.title}")
+        await query.message.edit_text(strings("play.choosing", title=candidate.title))
 
         settings = await ctx.store.get_settings(pending.chat_id)
         limit = int(settings["max_duration_min"]) * 60
@@ -157,16 +165,18 @@ def register(ctx: Ctx) -> None:
                 sources.resolve_candidate, candidate, limit, ctx.config.download_dir
             )
         except sources.SourceError as exc:
-            await query.message.edit_text(texts.NOT_PLAYABLE.format(reason=str(exc)))
+            await query.message.edit_text(
+                strings("src.not_playable", reason=strings(exc.key, **exc.params))
+            )
             return
 
         track.requester_id = query.from_user.id
         track.requester_name = query.from_user.first_name
-        await query.message.edit_text(f"✅ {track.title}")
+        await query.message.edit_text(strings("play.chosen", title=track.title))
         position = await ctx.player.enqueue(pending.chat_id, track)
         if position > 1:
             await query.message.reply_text(
-                texts.ADDED_TO_QUEUE.format(title=track.title, position=position)
+                strings("play.added", title=track.title, position=position)
             )
 
     # ---------- الراديو ----------
@@ -174,53 +184,57 @@ def register(ctx: Ctx) -> None:
     @bot.on_message(filters.command("radio") & filters.group)
     @guarded
     async def radio(_, message: Message) -> None:
+        strings = await ctx.strings(message.chat.id)
         labels = [name for name, _ in sources.STATIONS]
-        keyboard = _keyboard("station", "0", labels)
-        await message.reply_text(texts.RADIO_HEADER, reply_markup=keyboard)
+        await message.reply_text(strings("radio.header"),
+                                 reply_markup=_keyboard("station", "0", labels))
 
     @bot.on_callback_query(filters.regex(r"^station:"))
     @guarded
     async def station(_, query: CallbackQuery) -> None:
         _, _, index = query.data.split(":")
+        strings = await ctx.strings(query.message.chat.id)
         name, url = sources.STATIONS[int(index)]
         await query.answer()
         track = sources.make_stream_track(url, title=name)
         track.requester_id = query.from_user.id
         track.requester_name = query.from_user.first_name
         await ctx.player.enqueue(query.message.chat.id, track)
-        await query.message.edit_text(f"📻 {name}")
+        await query.message.edit_text(strings("radio.chosen", name=name))
 
     # ---------- التخطي ----------
 
     @bot.on_message(filters.command(["skip", "next"]) & filters.group)
     @guarded
     async def skip(_, message: Message) -> None:
+        strings = await ctx.strings(message.chat.id)
         if not await ctx.perms.can_control(message.chat.id, message.from_user.id):
-            await message.reply_text(texts.ADMINS_ONLY)
+            await message.reply_text(strings("perm.admins_only"))
             return
         if not await ctx.player.skip(message.chat.id):
-            await message.reply_text(texts.NOTHING_PLAYING)
+            await message.reply_text(strings("ctrl.nothing_playing"))
             return
-        await message.reply_text(texts.SKIPPED)
+        await message.reply_text(strings("ctrl.skipped"))
 
     # ---------- التصويت ----------
 
     @bot.on_message(filters.command(["voteskip", "vskip"]) & filters.group)
     @guarded
     async def voteskip(_, message: Message) -> None:
+        strings = await ctx.strings(message.chat.id)
         result = await ctx.player.vote_skip(message.chat.id, message.from_user.id)
         if result.status == "disabled":
-            await message.reply_text(texts.VOTE_DISABLED)
+            await message.reply_text(strings("vote.disabled"))
         elif result.status == "nothing":
-            await message.reply_text(texts.NOTHING_PLAYING)
+            await message.reply_text(strings("ctrl.nothing_playing"))
         elif result.status == "already":
-            await message.reply_text(texts.VOTE_ALREADY)
+            await message.reply_text(strings("vote.already"))
         elif result.status == "passed":
-            await message.reply_text(texts.VOTE_PASSED)
+            await message.reply_text(strings("vote.passed"))
             await ctx.player.skip(message.chat.id)
         else:
             await message.reply_text(
-                texts.VOTE_ADDED.format(count=result.count, needed=result.needed)
+                strings("vote.added", count=result.count, needed=result.needed)
             )
 
     # ---------- التحكم ----------
@@ -228,68 +242,73 @@ def register(ctx: Ctx) -> None:
     @bot.on_message(filters.command("pause") & filters.group)
     @guarded
     async def pause(_, message: Message) -> None:
+        strings = await ctx.strings(message.chat.id)
         if not await ctx.perms.can_control(message.chat.id, message.from_user.id):
-            await message.reply_text(texts.ADMINS_ONLY)
+            await message.reply_text(strings("perm.admins_only"))
             return
         if not await ctx.player.pause(message.chat.id):
-            await message.reply_text(texts.NOTHING_PLAYING)
+            await message.reply_text(strings("ctrl.nothing_playing"))
             return
-        await message.reply_text(texts.PAUSED)
+        await message.reply_text(strings("ctrl.paused"))
 
     @bot.on_message(filters.command("resume") & filters.group)
     @guarded
     async def resume(_, message: Message) -> None:
+        strings = await ctx.strings(message.chat.id)
         if not await ctx.perms.can_control(message.chat.id, message.from_user.id):
-            await message.reply_text(texts.ADMINS_ONLY)
+            await message.reply_text(strings("perm.admins_only"))
             return
         if not await ctx.player.resume(message.chat.id):
-            await message.reply_text(texts.NOTHING_PLAYING)
+            await message.reply_text(strings("ctrl.nothing_playing"))
             return
-        await message.reply_text(texts.RESUMED)
+        await message.reply_text(strings("ctrl.resumed"))
 
     @bot.on_message(filters.command(["stop", "end", "leave"]) & filters.group)
     @guarded
     async def stop(_, message: Message) -> None:
+        strings = await ctx.strings(message.chat.id)
         if not await ctx.perms.can_control(message.chat.id, message.from_user.id):
-            await message.reply_text(texts.ADMINS_ONLY)
+            await message.reply_text(strings("perm.admins_only"))
             return
         if not await ctx.player.stop(message.chat.id):
-            await message.reply_text(texts.NOT_IN_CALL)
+            await message.reply_text(strings("ctrl.not_in_call"))
             return
-        await message.reply_text(texts.STOPPED)
+        await message.reply_text(strings("ctrl.stopped"))
 
     # ---------- الطابور والكارت ----------
 
     @bot.on_message(filters.command("queue") & filters.group)
     @guarded
     async def show_queue(_, message: Message) -> None:
+        strings = await ctx.strings(message.chat.id)
         queue = ctx.player.queue(message.chat.id)
         if queue.is_empty():
-            await message.reply_text(texts.QUEUE_EMPTY)
+            await message.reply_text(strings("queue.empty"))
             return
 
-        lines = [texts.QUEUE_HEADER.format(
-            count=queue.total(), loop=texts.LOOP_NAMES.get(queue.loop, "مقفول"))]
+        lines = [strings("queue.header", count=queue.total(),
+                         loop=strings(f"ctrl.loop_{queue.loop}"))]
         current = queue.current()
         if current is not None:
-            lines.append(texts.QUEUE_NOW.format(title=current.title))
+            lines.append(strings("queue.now", title=current.title))
 
         upcoming = queue.upcoming(10)
         for index, track in enumerate(upcoming, start=1):
-            lines.append(texts.QUEUE_NEXT.format(
-                index=index, title=track.title, duration=mmss(track.duration)))
+            lines.append(strings("queue.next", index=index, title=track.title,
+                                 duration=mmss(track.duration)))
 
         rest = queue.total() - (1 if current else 0) - len(upcoming)
         if rest > 0:
-            lines.append(texts.QUEUE_MORE.format(count=rest))
+            lines.append(strings("queue.more", count=rest))
         await message.reply_text("\n".join(lines))
 
     @bot.on_message(filters.command(["np", "now", "nowplaying"]) & filters.group)
     @guarded
     async def now_playing(_, message: Message) -> None:
+        strings = await ctx.strings(message.chat.id)
         track = await ctx.player.now_playing(message.chat.id)
         if track is None:
-            await message.reply_text(texts.NOW_NOTHING)
+            await message.reply_text(strings("np.nothing"))
             return
         await ctx.player.send_card(message.chat.id, track, 0)
 
@@ -298,38 +317,42 @@ def register(ctx: Ctx) -> None:
     @bot.on_message(filters.command("loop") & filters.group)
     @guarded
     async def loop(_, message: Message) -> None:
+        strings = await ctx.strings(message.chat.id)
         if not await ctx.perms.can_control(message.chat.id, message.from_user.id):
-            await message.reply_text(texts.ADMINS_ONLY)
+            await message.reply_text(strings("perm.admins_only"))
             return
         argument = (message.command[1].lower() if len(message.command) > 1 else "")
-        if argument not in texts.LOOP_NAMES:
-            await message.reply_text(texts.LOOP_USAGE)
+        if argument not in ("off", "one", "all"):
+            await message.reply_text(strings("ctrl.loop_usage"))
             return
         ctx.player.queue(message.chat.id).loop = argument
-        await message.reply_text(texts.LOOP_SET.format(mode=texts.LOOP_NAMES[argument]))
+        await message.reply_text(strings("ctrl.loop_set", mode=strings(f"ctrl.loop_{argument}")))
 
     @bot.on_message(filters.command("shuffle") & filters.group)
     @guarded
     async def shuffle(_, message: Message) -> None:
+        strings = await ctx.strings(message.chat.id)
         if not await ctx.perms.can_control(message.chat.id, message.from_user.id):
-            await message.reply_text(texts.ADMINS_ONLY)
+            await message.reply_text(strings("perm.admins_only"))
             return
         ctx.player.queue(message.chat.id).shuffle()
-        await message.reply_text(texts.SHUFFLED)
+        await message.reply_text(strings("ctrl.shuffled"))
 
     @bot.on_message(filters.command("clear") & filters.group)
     @guarded
     async def clear(_, message: Message) -> None:
+        strings = await ctx.strings(message.chat.id)
         if not await ctx.perms.can_control(message.chat.id, message.from_user.id):
-            await message.reply_text(texts.ADMINS_ONLY)
+            await message.reply_text(strings("perm.admins_only"))
             return
         removed = ctx.player.queue(message.chat.id).clear()
         await ctx.voice.leave(message.chat.id)
-        await message.reply_text(texts.CLEARED.format(count=removed))
+        await message.reply_text(strings("ctrl.cleared", count=removed))
 
     # ---------- في الخاص ----------
 
     @bot.on_message(filters.command(["play", "p"]) & filters.private)
     @guarded
     async def play_private(_, message: Message) -> None:
-        await message.reply_text(texts.PRIVATE_ONLY_GROUP)
+        strings = await ctx.strings(message.chat.id)
+        await message.reply_text(strings("play.private_only"))

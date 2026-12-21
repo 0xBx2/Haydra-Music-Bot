@@ -14,9 +14,9 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 from pyrogram import Client, enums
 
+import i18n
 import sources
 import storage
-import texts
 from calls import VoiceChat
 from config import Config
 from context import Ctx
@@ -221,7 +221,7 @@ async def test_player(tmp: pathlib.Path, store: Storage) -> None:
 
     await player.on_finished(chat)
     check("النهاية بتطلع من الكول", chat in voice.left)
-    check("رسالة انتهاء الطابور", any(texts.QUEUE_ENDED == m[1] for m in bot.messages))
+    check("رسالة انتهاء الطابور", any(i18n.for_lang("ar")("queue.ended") == m[1] for m in bot.messages))
 
     # تخطي
     await player.enqueue(chat, track("three"))
@@ -285,6 +285,56 @@ def test_wiring(tmp: pathlib.Path) -> Client:
     return bot_client
 
 
+
+# ---------- 6) اللغات ----------
+
+
+def test_i18n() -> None:
+    print("\n— اللغات —")
+    from locales import ar, en
+
+    check("اللغتين موجودين", set(i18n.codes()) == {"ar", "en"})
+    check("نفس المفاتيح في الاتنين", set(ar.STRINGS) == set(en.STRINGS),
+          f"فرق: {set(ar.STRINGS) ^ set(en.STRINGS)}")
+    check("الافتراضي عربي", i18n.default().code == "ar")
+    check("تطبيع الكود", i18n.normalise("EN-gb") == "en" and i18n.normalise("fr") == "ar")
+    check("مفتاح ناقص بيرجع للعربي", i18n.for_lang("en")("ctrl.skipped") != "ctrl.skipped")
+    check("مفتاح مش موجود خالص بيرجع نفسه", i18n.for_lang("en")("no.such.key") == "no.such.key")
+    check("المعاملات بتشتغل", i18n.for_lang("ar")("vote.added", count=1, needed=2).count("1") == 1)
+    check("معامل ناقص مابيكسرش", "{title}" in i18n.for_lang("ar")("play.added"))
+    check("الاسم بيتعرض", i18n.name("ar") == "العربية" and i18n.name("en") == "English")
+
+
+# ---------- 7) الكارت ----------
+
+
+async def test_cards(tmp: pathlib.Path) -> None:
+    print("\n— الكارت —")
+    cfg = make_config(tmp)
+    cards = Thumbnails(cfg.cache_dir)
+    check("الصور شغالة (خط موجود)", cards.enabled)
+
+    track_one = Track(title="Amr Diab - Tamally Maak", target="x", source="soundcloud",
+                      duration=234, requester_name="حمزة")
+    paths = await cards.preview(track_one, tmp / "cards", "ar", 7)
+    check("خمس ستايلات", len(paths) == 5, f"طلع {list(paths)}")
+    check("كل ستايل ملف موجود", all(p.exists() and p.stat().st_size > 3000 for p in paths.values()))
+
+    first = await cards.get(track_one, "ar", 7)
+    second = await cards.get(track_one, "ar", 7)
+    check("الكاش بيرجّع نفس الملف", first == second and first.exists())
+
+    english = await cards.get(track_one, "en", 7)
+    check("اللغة جزء من الكاش", english != first)
+
+    long_title = Track(title="تراك عربي طويل جداً عشان نشوف اللف والتقطيع في الصورة " * 2,
+                       target="x", source="radio", duration=3600, requester_name="Hamza Ahmed")
+    for style in ("classic", "split", "centered", "wave", "bold"):
+        cards.style = style
+        path = await cards.get(long_title, "en", 3)
+        check(f"ستايل {style} بيرسم عنوان طويل", path is not None and path.exists())
+
+
 # ---------- 5) مصادر ----------
 
 
@@ -309,6 +359,8 @@ async def main() -> None:
     await test_player(tmp, store)
     test_wiring(tmp)
     test_sources()
+    test_i18n()
+    await test_cards(tmp)
 
     print("\n" + ("كل الاختبارات نجحت ✅" if not failures else f"فشل: {failures} ❌"))
     return 1 if failures else 0

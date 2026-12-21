@@ -12,7 +12,6 @@ import logging
 from pyrogram import Client, filters
 from pyrogram.types import Message
 
-import texts
 from context import Ctx
 from handlers import guarded
 
@@ -29,50 +28,52 @@ def register(ctx: Ctx) -> None:
     @bot.on_message(filters.command("saveplaylist") & filters.group)
     @guarded
     async def save(_, message: Message) -> None:
+        strings = await ctx.strings(message.chat.id)
         if not await ctx.perms.can_control(message.chat.id, message.from_user.id):
-            await message.reply_text(texts.ADMINS_ONLY)
+            await message.reply_text(strings("perm.admins_only"))
             return
 
         name = _argument(message)
         if not name:
-            await message.reply_text(texts.PLAYLIST_USAGE)
+            await message.reply_text(strings("pl.usage"))
             return
 
         queue = ctx.player.queue(message.chat.id)
         if queue.is_empty():
-            await message.reply_text(texts.PLAYLIST_EMPTY)
+            await message.reply_text(strings("pl.empty"))
             return
 
         count = await ctx.store.save_playlist(message.chat.id, name, queue.tracks)
-        await message.reply_text(texts.PLAYLIST_SAVED.format(name=name, count=count))
+        await message.reply_text(strings("pl.saved", name=name, count=count))
 
     @bot.on_message(filters.command("playlists") & filters.group)
     @guarded
     async def list_playlists(_, message: Message) -> None:
+        strings = await ctx.strings(message.chat.id)
         playlists = await ctx.store.list_playlists(message.chat.id)
         if not playlists:
-            await message.reply_text(texts.PLAYLIST_NONE)
+            await message.reply_text(strings("pl.none"))
             return
-        lines = "\n".join(f"• {name} — {count} تراك" for name, count in playlists)
-        await message.reply_text(
-            texts.PLAYLIST_LIST.format(count=len(playlists), lines=lines)
-        )
+        lines = "\n".join(strings("pl.item", name=name, count=count)
+                          for name, count in playlists)
+        await message.reply_text(strings("pl.list", count=len(playlists), lines=lines))
 
     @bot.on_message(filters.command("loadplaylist") & filters.group)
     @guarded
     async def load(_, message: Message) -> None:
+        strings = await ctx.strings(message.chat.id)
         if not await ctx.perms.can_control(message.chat.id, message.from_user.id):
-            await message.reply_text(texts.ADMINS_ONLY)
+            await message.reply_text(strings("perm.admins_only"))
             return
 
         name = _argument(message)
         if not name:
-            await message.reply_text(texts.PLAYLIST_USAGE)
+            await message.reply_text(strings("pl.usage"))
             return
 
         tracks = await ctx.store.get_playlist(message.chat.id, name)
         if tracks is None:
-            await message.reply_text(texts.PLAYLIST_NOT_FOUND.format(name=name))
+            await message.reply_text(strings("pl.not_found", name=name))
             return
 
         queue = ctx.player.queue(message.chat.id)
@@ -80,23 +81,22 @@ def register(ctx: Ctx) -> None:
             queue.add(track)
         if queue.current() is None:
             await ctx.player.start_next(message.chat.id)
-        await message.reply_text(
-            texts.PLAYLIST_LOADED.format(name=name, count=len(tracks))
-        )
+        await message.reply_text(strings("pl.loaded", name=name, count=len(tracks)))
 
     @bot.on_message(filters.command("delplaylist") & filters.group)
     @guarded
     async def delete(_, message: Message) -> None:
+        strings = await ctx.strings(message.chat.id)
         if not await ctx.perms.can_control(message.chat.id, message.from_user.id):
-            await message.reply_text(texts.ADMINS_ONLY)
+            await message.reply_text(strings("perm.admins_only"))
             return
 
         name = _argument(message)
         if not name:
-            await message.reply_text(texts.PLAYLIST_USAGE)
+            await message.reply_text(strings("pl.usage"))
             return
 
         if not await ctx.store.delete_playlist(message.chat.id, name):
-            await message.reply_text(texts.PLAYLIST_NOT_FOUND.format(name=name))
+            await message.reply_text(strings("pl.not_found", name=name))
             return
-        await message.reply_text(texts.PLAYLIST_DELETED.format(name=name))
+        await message.reply_text(strings("pl.deleted", name=name))

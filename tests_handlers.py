@@ -16,8 +16,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 from pyrogram import Client, enums
 
+import i18n
 import sources
-import texts
 from config import Config
 from context import Ctx
 from handlers import register_all
@@ -26,6 +26,8 @@ from player import Player
 from sources import Candidate, Track
 from storage import Storage
 from thumbs import Thumbnails
+
+ar = i18n.for_lang("ar")
 
 PASS, FAIL = "✅", "❌"
 failures = []
@@ -176,9 +178,9 @@ async def main() -> int:
     print("\n— /play بالاسم —")
     msg = Msg("/play amr diab", user_id=2)
     await h["play"](client, msg)
-    picker = [t for t, _ in msg.sent if t == texts.PICK_ONE]
+    picker = [t for t, _ in msg.sent if t == ar("play.pick")]
     check("طلع اختيارات", bool(picker))
-    keyboard = [m for t, m in msg.sent if t == texts.PICK_ONE][0]
+    keyboard = [m for t, m in msg.sent if t == ar("play.pick")][0]
     check("فيه كيبورد بـ 2 أزرار", keyboard is not None and len(keyboard.inline_keyboard) == 2)
     key = keyboard.inline_keyboard[0][0].callback_data.split(":")[1]
     check("الاختيار اتخزن", key in ctx.pending)
@@ -193,13 +195,12 @@ async def main() -> int:
     print("\n— اختيار قديم —")
     stale = Callback("pick:deadbeef:0")
     await h["pick"](client, stale)
-    check("بيقول إنه قديم", texts.PICK_GONE in stale.answered)
+    check("بيقول إنه قديم", ar("play.pick_gone") in stale.answered)
 
     print("\n— /queue و /np —")
     queue_msg = Msg("/queue", user_id=2)
     await h["show_queue"](client, queue_msg)
-    check("الطابور فيه عنوان", any(texts.QUEUE_HEADER.split("(")[0].strip() in t
-                                  for t, _ in queue_msg.sent))
+    check("الطابور فيه عنوان", any("الطابور" in t for t, _ in queue_msg.sent))
 
     np_msg = Msg("/np", user_id=2)
     await h["now_playing"](client, np_msg)
@@ -208,11 +209,11 @@ async def main() -> int:
     print("\n— الصلاحيات في الأوامر —")
     skip_member = Msg("/skip", user_id=2)
     await h["skip"](client, skip_member)
-    check("عضو عادي مايتخطاش", skip_member.sent and skip_member.sent[-1][0] == texts.ADMINS_ONLY)
+    check("عضو عادي مايتخطاش", skip_member.sent and skip_member.sent[-1][0] == ar("perm.admins_only"))
 
     skip_admin = Msg("/skip", user_id=1)
     await h["skip"](client, skip_admin)
-    check("المشرف بيتخطى", skip_admin.sent and skip_admin.sent[-1][0] != texts.ADMINS_ONLY)
+    check("المشرف بيتخطى", skip_admin.sent and skip_admin.sent[-1][0] != ar("perm.admins_only"))
 
     print("\n— التكرار والإعدادات —")
     loop_msg = Msg("/loop one", user_id=1)
@@ -221,7 +222,7 @@ async def main() -> int:
 
     bad_loop = Msg("/loop sometimes", user_id=1)
     await h["loop"](client, bad_loop)
-    check("تكرار غلط بيترفض", bad_loop.sent[-1][0] == texts.LOOP_USAGE)
+    check("تكرار غلط بيترفض", bad_loop.sent[-1][0] == ar("ctrl.loop_usage"))
 
     setmax = Msg("/setmax 30", user_id=1)
     await h["set_max"](client, setmax)
@@ -230,7 +231,7 @@ async def main() -> int:
 
     bad_setmax = Msg("/setmax 999", user_id=1)
     await h["set_max"](client, bad_setmax)
-    check("قيمة برة المدى بتترفض", bad_setmax.sent[-1][0] == texts.SET_MAX_USAGE)
+    check("قيمة برة المدى بتترفض", bad_setmax.sent[-1][0] == ar("settings.set_max_usage"))
 
     setvote = Msg("/setvote 80", user_id=1)
     await h["set_vote"](client, setvote)
@@ -243,7 +244,7 @@ async def main() -> int:
     print("\n— التصويت —")
     vs = Msg("/voteskip", user_id=2)
     await h["voteskip"](client, vs)
-    check("التصويت مقفول", vs.sent[-1][0] == texts.VOTE_DISABLED)
+    check("التصويت مقفول", vs.sent[-1][0] == ar("vote.disabled"))
 
     await store.update_settings(-1001, vote_skip=True)
     await ctx.player.enqueue(-1001, Track(title="v", target=str(tmp / "v.m4a"), source="file"))
@@ -266,11 +267,33 @@ async def main() -> int:
 
     missing = Msg("/loadplaylist مش_موجودة", user_id=1)
     await h["load"](client, missing)
-    check("بلاي ليست مش موجودة", missing.sent[-1][0] == texts.PLAYLIST_NOT_FOUND.format(name="مش_موجودة"))
+    check("بلاي ليست مش موجودة", missing.sent[-1][0] == ar("pl.not_found", name="مش_موجودة"))
 
     delete = Msg("/delplaylist روقان", user_id=1)
     await h["delete"](client, delete)
-    check("المسح", delete.sent[-1][0] == texts.PLAYLIST_DELETED.format(name="روقان"))
+    check("المسح", delete.sent[-1][0] == ar("pl.deleted", name="روقان"))
+
+    print("\n— اللغة —")
+    setlang = Msg("/setlang en", user_id=1)
+    await h["set_lang"](client, setlang)
+    check("اللغة اتغيرت للإنجليزي", (await store.get_settings(-1001))["language"] == "en")
+
+    settings_en = Msg("/settings", user_id=2)
+    await h["show_settings"](client, settings_en)
+    check("الإعدادات بقت إنجليزي", "Chat settings" in settings_en.sent[-1][0],
+          settings_en.sent[-1][0][:40])
+
+    help_en = Msg("/help", user_id=2)
+    await h["help_command"](client, help_en)
+    check("المساعدة إنجليزي", "song name or link" in help_en.sent[-1][0])
+
+    bad_lang = Msg("/setlang fr", user_id=1)
+    await h["set_lang"](client, bad_lang)
+    check("لغة مش مدعومة بتترفض", (await store.get_settings(-1001))["language"] == "en")
+
+    back = Msg("/setlang ar", user_id=1)
+    await h["set_lang"](client, back)
+    check("الرجوع للعربي", (await store.get_settings(-1001))["language"] == "ar")
 
     print("\n— السودو —")
     add = Msg("/addsudo 12345", user_id=999)
@@ -279,7 +302,7 @@ async def main() -> int:
 
     not_owner = Msg("/addsudo 555", user_id=2)
     await h["add_sudo"](client, not_owner)
-    check("غير المالك مايضيفش", not_owner.sent[-1][0] == texts.OWNER_ONLY)
+    check("غير المالك مايضيفش", not_owner.sent[-1][0] == ar("perm.owner_only"))
 
     stats = Msg("/stats", user_id=999)
     await h["stats"](client, stats)
@@ -288,7 +311,7 @@ async def main() -> int:
     print("\n— الخاص —")
     private = Msg("/play test", user_id=2, chat_id=5)
     await h["play_private"](client, private)
-    check("الخاص بيترفض", private.sent[-1][0] == texts.PRIVATE_ONLY_GROUP)
+    check("الخاص بيترفض", private.sent[-1][0] == ar("play.private_only"))
 
     print("\n" + ("كل اختبارات الهاندلرز نجحت ✅" if not failures else f"فشل: {failures} ❌"))
     return 1 if failures else 0
