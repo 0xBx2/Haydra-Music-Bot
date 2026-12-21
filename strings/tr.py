@@ -207,4 +207,5 @@ STRINGS = {
     'src.blocked_link': 'Bu bağlantı iç ağa işaret ediyor, açmayacağım.',
     'play.already': '“{title}” zaten sırada.',
     'play.gave_up': 'Üst üste birkaç parça çalınamadı, durdum.',
+    'play.slow_down': '{seconds} sn bekle, sonra tekrar dene.',
 }

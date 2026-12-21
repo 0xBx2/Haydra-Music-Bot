@@ -9,7 +9,7 @@ from pathlib import Path
 from pyrogram import Client, filters
 from pyrogram.types import CallbackQuery, Message
 
-from core import limits, sources
+from core import limits, ratelimit, sources
 from core.sources import mmss, Track
 from helpers.context import Ctx
 from helpers.decorators import guarded
@@ -77,6 +77,11 @@ def register(ctx: Ctx) -> None:
 
         if not query:
             await message.reply_text(strings("play.empty_query"))
+            return
+
+        wait = ratelimit.check(message.from_user.id, chat_id)
+        if wait:
+            await message.reply_text(strings("play.slow_down", seconds=wait))
             return
 
         # 2) لينك أو مسار ملف
@@ -202,6 +207,11 @@ def register(ctx: Ctx) -> None:
         query = " ".join(message.command[1:]).strip()
         if not query:
             await message.reply_text(strings("song.usage"))
+            return
+
+        wait = ratelimit.check(message.from_user.id, message.chat.id)
+        if wait:
+            await message.reply_text(strings("play.slow_down", seconds=wait))
             return
 
         status = await message.reply_text(strings("play.searching"))

@@ -207,4 +207,5 @@ STRINGS = {
     'src.blocked_link': 'Dieser Link zeigt ins interne Netz, den öffne ich nicht.',
     'play.already': '„{title}“ steht schon in der Warteschlange.',
     'play.gave_up': 'Mehrere Titel hintereinander ließen sich nicht abspielen, ich höre auf.',
+    'play.slow_down': 'Warte {seconds}s, dann versuch es noch einmal.',
 }

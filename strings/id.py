@@ -207,4 +207,5 @@ STRINGS = {
     'src.blocked_link': 'Tautan itu mengarah ke jaringan internal, tidak akan kubuka.',
     'play.already': '“{title}” sudah ada di antrean.',
     'play.gave_up': 'Beberapa lagu berturut-turut gagal diputar, jadi aku berhenti.',
+    'play.slow_down': 'Tunggu {seconds} dtk, lalu coba lagi.',
 }

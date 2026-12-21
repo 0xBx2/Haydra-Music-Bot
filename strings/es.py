@@ -207,4 +207,5 @@ STRINGS = {
     'src.blocked_link': 'Ese enlace apunta a la red interna, no lo voy a abrir.',
     'play.already': '«{title}» ya está en la cola.',
     'play.gave_up': 'Varias pistas seguidas no se pudieron reproducir, así que paré.',
+    'play.slow_down': 'Espera {seconds} s y vuelve a intentarlo.',
 }

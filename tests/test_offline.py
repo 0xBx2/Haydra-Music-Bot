@@ -756,6 +756,52 @@ async def test_retry_and_fallback(tmp: pathlib.Path) -> None:
           any("أكتر من تراك" in item[1] for item in bot.messages), str(bot.messages[-2:]))
 
 
+# ---------- 4.9) حد الزنّ ----------
+
+
+async def test_ratelimit() -> None:
+    print("\n— حد الزنّ —")
+    from core import ratelimit
+
+    clock = [1000.0]
+    real_now = ratelimit.now
+    ratelimit.now = lambda: clock[0]
+    ratelimit.reset()
+
+    allowed = [ratelimit.check(7, -1) for _ in range(ratelimit.USER_LIMIT)]
+    check("أول طلبات مسموحة", all(wait == 0 for wait in allowed), str(allowed))
+    wait = ratelimit.check(7, -1)
+    check("اللي بعدهم بيترفض", wait > 0, str(wait))
+    check("والانتظار معقول", 1 <= wait <= ratelimit.USER_WINDOW, str(wait))
+
+    clock[0] += ratelimit.USER_WINDOW + 1
+    check("بعد النافذة رجع مسموح", ratelimit.check(7, -1) == 0)
+
+    ratelimit.reset()
+    check("مستخدم تاني مالوش علاقة", ratelimit.check(8, -1) == 0)
+    check("ومستخدم تالت كمان", ratelimit.check(9, -1) == 0)
+
+    ratelimit.reset()
+    for index in range(ratelimit.CHAT_LIMIT):
+        ratelimit.check(100 + index, -2)
+    chat_wait = ratelimit.check(999, -2)
+    check("الجروب نفسه بيتحد", chat_wait > 0, str(chat_wait))
+    check("وجروب تاني مش متأثر", ratelimit.check(999, -3) == 0)
+
+    ratelimit.reset()
+    ratelimit.users.limit = 2
+    ratelimit.users.hit(1)
+    ratelimit.users.hit(1)
+    check("العدّاد بيعدّ صح", ratelimit.users.count(1) == 2, str(ratelimit.users.count(1)))
+    check("والثالث بيترفض", ratelimit.users.hit(1) > 0)
+    clock[0] += ratelimit.USER_WINDOW
+    check("بعد ما النافذة تعدّي العدّاد بيصفّر", ratelimit.users.count(1) == 0)
+
+    ratelimit.now = real_now
+    ratelimit.reset()
+    ratelimit.users.limit = ratelimit.USER_LIMIT
+
+
 # ---------- 5) مصادر ----------
 
 
@@ -838,6 +884,7 @@ async def main() -> None:
     await test_dedup_and_limits(tmp)
     await test_download_cache(tmp)
     await test_retry_and_fallback(tmp)
+    await test_ratelimit()
     await test_youtube_cookies(tmp)
     test_i18n()
     await test_cards(tmp)
