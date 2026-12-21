@@ -102,7 +102,8 @@ def register(ctx: Ctx) -> None:
         if settings["source"] == "radio":
             candidates = sources.search_stations(query)
         else:
-            candidates = await asyncio.to_thread(sources.search, query)
+            provider = "youtube" if settings["source"] == "youtube" else "soundcloud"
+            candidates = await asyncio.to_thread(sources.search, query, 5, provider)
 
         if not candidates:
             await status.edit_text(strings("play.no_results", query=query))

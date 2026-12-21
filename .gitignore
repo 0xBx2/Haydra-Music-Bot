@@ -5,3 +5,8 @@ cache/
 *.session-journal
 __pycache__/
 venv/
+
+# كوكيز يوتيوب: بيانات حساب، ماترفعهاش أبداً
+cookies.txt
+*.cookies.txt
+cookies/

@@ -81,9 +81,15 @@ STRINGS: dict[str, str] = {
     # ======================================================================
     # المصادر والأخطاء اللي بتيجي منها
     # ======================================================================
-    "src.yt_blocked": (
-        "يوتيوب رافض IP السيرفر، فاللينك ده مش هيشتغل.\n"
-        "استخدم لينك ساوند كلاود، أو لينك صوت مباشر، أو اسم أغنية."
+    "src.yt_needs_cookies": (
+        "يوتيوب محتاج كوكيز على السيرفر ده.\n"
+        "حط ملف cookies.txt جنب البوت (نفس فولدر bot.py): صدّره من إضافة "
+        "«Get cookies.txt LOCALLY» في المتصفح، من حساب جوجل تاني مش حسابك الأساسي.\n"
+        "من غير الملف ده يوتيوب هيفضل يرفض."
+    ),
+    "src.yt_cookies_rejected": (
+        "يوتيوب رفض الكوكيز اللي في cookies.txt (خلصت أو الحساب اتحظر).\n"
+        "صدّر الملف تاني من المتصفح بنفس الحساب التاني، وحطه جنب البوت مكان القديم."
     ),
     "src.too_long": "التراك ده {length} دقيقة، أكبر من الحد ({limit} دقيقة). اختار أغنية، مش ميكس.",
     "src.not_playable": "مش قادر أشغّل ده: {reason}",
@@ -155,7 +161,7 @@ STRINGS: dict[str, str] = {
     ),
     "settings.set_max_usage": "استخدم: /setmax 20 (بالدقايق، من 1 لـ 180)",
     "settings.set_vote_usage": "استخدم: /setvote 60 (نسبة من 10 لـ 100) أو /setvote on|off",
-    "settings.set_source_usage": "استخدم: /setsource soundcloud أو /setsource radio",
+    "settings.set_source_usage": "استخدم: /setsource soundcloud أو /setsource youtube أو /setsource radio",
     "settings.set_lang_usage": "استخدم: /setlang ar أو /setlang en",
     "settings.saved": "✅ اتحفظ: {name} = {value}",
     "settings.name_max": "أقصى مدة",
@@ -165,6 +171,11 @@ STRINGS: dict[str, str] = {
     "settings.name_language": "اللغة",
     "settings.source_soundcloud": "ساوند كلاود",
     "settings.source_radio": "راديو",
+    "settings.source_youtube": "يوتيوب",
+    "settings.set_source_no_cookies": (
+        "مفيش cookies.txt جنب البوت، فمش هقدر أشغّل يوتيوب.\n"
+        "حط الملف الأول (مصدّر من المتصفح بحساب جوجل تاني)، وبعدها /setsource youtube."
+    ),
 
     # ======================================================================
     # البلاي ليست

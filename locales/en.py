@@ -71,9 +71,17 @@ STRINGS: dict[str, str] = {
     # ======================================================================
     # Sources and the errors they raise
     # ======================================================================
-    "src.yt_blocked": (
-        "YouTube refuses this server's IP, so that link will not play.\n"
-        "Use a SoundCloud link, a direct audio URL, or a song name."
+    "src.yt_needs_cookies": (
+        "YouTube needs cookies on this server.\n"
+        "Put cookies.txt next to the bot (same folder as bot.py): export it with the "
+        "\"Get cookies.txt LOCALLY\" browser extension, from a second Google account, "
+        "not your main one.\n"
+        "Without that file YouTube keeps refusing."
+    ),
+    "src.yt_cookies_rejected": (
+        "YouTube rejected the cookies in cookies.txt (expired, or the account is blocked).\n"
+        "Export the file again from the browser with the same second account and put it "
+        "next to the bot, replacing the old one."
     ),
     "src.too_long": "That is {length} long, over the {limit} minute limit. Pick a single track.",
     "src.not_playable": "Can't play that: {reason}",
@@ -145,7 +153,7 @@ STRINGS: dict[str, str] = {
     ),
     "settings.set_max_usage": "Use: /setmax 20 (minutes, 1 to 180)",
     "settings.set_vote_usage": "Use: /setvote 60 (10 to 100) or /setvote on|off",
-    "settings.set_source_usage": "Use: /setsource soundcloud or /setsource radio",
+    "settings.set_source_usage": "Use: /setsource soundcloud, /setsource youtube or /setsource radio",
     "settings.set_lang_usage": "Use: /setlang ar or /setlang en",
     "settings.saved": "✅ Saved: {name} = {value}",
     "settings.name_max": "max duration",
@@ -155,6 +163,12 @@ STRINGS: dict[str, str] = {
     "settings.name_language": "language",
     "settings.source_soundcloud": "SoundCloud",
     "settings.source_radio": "radio",
+    "settings.source_youtube": "YouTube",
+    "settings.set_source_no_cookies": (
+        "There is no cookies.txt next to the bot, so I cannot play YouTube.\n"
+        "Put the file there first (exported from the browser with a second Google "
+        "account), then /setsource youtube."
+    ),
 
     # ======================================================================
     # Playlists

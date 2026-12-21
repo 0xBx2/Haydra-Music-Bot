@@ -65,8 +65,11 @@ def register(ctx: Ctx) -> None:
             await message.reply_text(strings("perm.admins_only"))
             return
         argument = (message.command[1].lower() if len(message.command) > 1 else "")
-        if argument not in ("soundcloud", "radio"):
+        if argument not in ("soundcloud", "radio", "youtube"):
             await message.reply_text(strings("settings.set_source_usage"))
+            return
+        if argument == "youtube" and not ctx.config.yt_cookies_ready:
+            await message.reply_text(strings("settings.set_source_no_cookies"))
             return
         await ctx.store.update_settings(message.chat.id, source=argument)
         await message.reply_text(

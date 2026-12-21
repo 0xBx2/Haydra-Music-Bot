@@ -4,13 +4,18 @@
 يا لينك ffmpeg يقدر يفتحه.
 
 المصادر اللي بتشتغل من السيرفر ده:
-  * ساوند كلاود (سيرش أو لينك) — من غير كوكيز ولا حساب
+  * ساوند كلاود (سيرش أو لينك) — من غير كوكيز ولا حساب، وده الافتراضي
+  * يوتيوب — بس لو فيه ملف كوكيز (YT_COOKIES، الافتراضي cookies.txt)
   * لينك صوت مباشر أو محطة راديو
   * ملف على السيرفر
-  * ملف تليجرام (بيتحمّل في handlers/playback.py)
+  * ملف تليجرام (بيتحمّل في plugins/play.py)
 
-يوتيوب مش موجود هنا بالقصد: يوتيوب رافض IP السيرفر، فأي resolver ليه
-هيفشل قصاد المستخدم. لو حبيت تضيف موقع تاني، اكتب دالة هنا وسطر في resolve.
+يوتيوب: جوجل بتبلوك IP السيرفرات، فمن غير كوكيز حساب حقيقي يوتيوب بيرفض
+("Sign in to confirm you're not a bot"). الكوكيز بتتقرا من ملف Netscape
+مصدّر من المتصفح، وبتتبعت لكل نداء yt-dlp لو الملف موجود. لو الملف مش
+موجود، أو yt-dlp رفضه، بنرمي مفتاح ترجمة بيقول للمستخدم يعمل إيه بالظبط.
+
+لو حبيت تضيف موقع تاني، اكتب دالة هنا وسطر في resolve.
 """
 
 from __future__ import annotations
@@ -69,7 +74,10 @@ class Candidate:
     uploader: str = ""
 
 
-BLOCKED_HOSTS = ("youtube.com", "youtu.be")
+YOUTUBE_HOSTS = ("youtube.com", "youtu.be", "youtube-nocookie.com")
+
+# ملف الكوكيز اللي بيتبعت لكل نداء yt-dlp. None يعني مفيش ملف.
+_cookies: Path | None = None
 
 # ملفات صوت واضحة: مش محتاجين نسأل ffprobe، بنديها لـ ffmpeg على طول.
 STREAM_SUFFIXES = (".mp3", ".m4a", ".opus", ".ogg", ".flac", ".wav", ".aac", ".m3u8")
@@ -96,6 +104,34 @@ STATIONS: list[tuple[str, str]] = [
 ]
 
 
+def configure_cookies(path: Path | None) -> Path | None:
+    """بنقول للملف ده فين ملف كوكيز يوتيوب. بيتنده من bot.py عند التشغيل."""
+    global _cookies
+    _cookies = Path(path) if path and Path(path).is_file() else None
+    return _cookies
+
+
+def cookies_available() -> bool:
+    return _cookies is not None
+
+
+def _options(extra: dict | None = None) -> dict:
+    """خيارات yt-dlp، ومعاها الكوكيز لو الملف موجود."""
+    options = dict(BASE_OPTIONS)
+    if _cookies is not None:
+        options["cookiefile"] = str(_cookies)
+    if extra:
+        options.update(extra)
+    return options
+
+
+def _is_youtube(url_or_host: str) -> bool:
+    host = url_or_host.lower()
+    if "://" in host:
+        host = (urlparse(host).hostname or "").lower()
+    return any(host == name or host.endswith("." + name) for name in YOUTUBE_HOSTS)
+
+
 def _looks_like_url(text: str) -> bool:
     return text.startswith(("http://", "https://"))
 
@@ -106,9 +142,25 @@ def mmss(seconds: int) -> str:
     return f"{seconds // 60}:{seconds % 60:02d}"
 
 
+# كلام yt-dlp لما يوتيوب يرفض: فحص البوت، أو ملف كوكيز مش صالح
+COOKIE_TROUBLE = (
+    "not a bot",
+    "sign in to confirm",
+    "confirm your age",
+    "does not look like a netscape",
+    "cookies are no longer valid",
+    "login required",
+    "this video requires login",
+)
+
+
 def _clean_error(exc: Exception) -> tuple[str, dict]:
     """نحوّل استثناء yt-dlp لمفتاح ترجمة + معاملاته."""
     text = str(exc).replace("ERROR: ", "").strip()
+    lower = text.lower()
+    if any(marker in lower for marker in COOKIE_TROUBLE):
+        # فيه كوكيز ومرفوضة، ولا مفيش كوكيز خالص؟ الرسالة بتختلف.
+        return ("src.yt_cookies_rejected" if _cookies else "src.yt_needs_cookies"), {}
     if "DRM" in text:
         return "src.drm", {}
     if "404" in text.splitlines()[0]:
@@ -138,7 +190,7 @@ def is_audio_stream(url: str) -> bool:
 
 def _probe(url: str) -> dict:
     """بلوكينج: اسأل اللينك ده إيه، من غير ما تنزّل حاجة."""
-    with yt_dlp.YoutubeDL({**BASE_OPTIONS, "skip_download": True}) as ydl:
+    with yt_dlp.YoutubeDL(_options({"skip_download": True})) as ydl:
         info = ydl.extract_info(url, download=False)
     if not info:
         raise SourceError("src.nothing_on_link")
@@ -156,8 +208,8 @@ def _fetch(info: dict, download_dir: Path) -> Track:
     if not url:
         raise SourceError("src.no_download_link")
 
-    options = {**BASE_OPTIONS, "format": "bestaudio/best",
-               "outtmpl": str(download_dir / "%(id)s.%(ext)s")}
+    options = _options({"format": "bestaudio/best",
+                        "outtmpl": str(download_dir / "%(id)s.%(ext)s")})
     with yt_dlp.YoutubeDL(options) as ydl:
         done = ydl.extract_info(url, download=True)
 
@@ -165,10 +217,11 @@ def _fetch(info: dict, download_dir: Path) -> Track:
     if not path.exists():
         raise SourceError("src.download_missing")
 
+    page = done.get("webpage_url") or url
     return Track(
         title=done.get("title") or path.stem,
         target=str(path),
-        source="soundcloud",
+        source="youtube" if _is_youtube(page) else "soundcloud",
         duration=int(done.get("duration") or 0),
         webpage=done.get("webpage_url") or url,
     )
@@ -181,10 +234,17 @@ def _too_long(seconds: int, limit: int) -> bool:
 # ---------- البحث ----------
 
 
-def search(query: str, limit: int = SEARCH_TRIES) -> list[Candidate]:
-    """بلوكينج: سيرش ساوند كلاود، من غير تنزيل."""
-    with yt_dlp.YoutubeDL({**BASE_OPTIONS, "skip_download": True, "extract_flat": True}) as ydl:
-        results = ydl.extract_info(f"scsearch{limit}:{query}", download=False)
+def search(query: str, limit: int = SEARCH_TRIES, provider: str = "soundcloud") -> list[Candidate]:
+    """بلوكينج: سيرش، من غير تنزيل. ساوند كلاود افتراضي، ويوتيوب لو الكوكيز موجودة."""
+    if provider == "youtube" and not cookies_available():
+        raise SourceError("src.yt_needs_cookies")
+    prefix = "ytsearch" if provider == "youtube" else "scsearch"
+    try:
+        with yt_dlp.YoutubeDL(_options({"skip_download": True, "extract_flat": True})) as ydl:
+            results = ydl.extract_info(f"{prefix}{limit}:{query}", download=False)
+    except Exception as exc:
+        key, params = _clean_error(exc)
+        raise SourceError(key, **params) from exc
 
     candidates = []
     for entry in results.get("entries") or []:
@@ -216,7 +276,9 @@ def search_stations(query: str) -> list[Candidate]:
 
 
 def resolve_url(url: str, limit_seconds: int, download_dir: Path) -> Track:
-    """بلوكينج: لينك صفحة (ساوند كلاود وغيره) -> تراك منزّل."""
+    """بلوكينج: لينك صفحة (ساوند كلاود، يوتيوب، غيره) -> تراك منزّل."""
+    if _is_youtube(url) and not cookies_available():
+        raise SourceError("src.yt_needs_cookies")
     try:
         info = _probe(url)
     except SourceError:
@@ -263,9 +325,8 @@ async def resolve(query: str, config: Config, limit_seconds: int | None = None) 
         return Track(title=local.stem, target=str(local), source="file")
 
     if _looks_like_url(query):
-        host = (urlparse(query).hostname or "").lower()
-        if any(host == blocked or host.endswith("." + blocked) for blocked in BLOCKED_HOSTS):
-            raise SourceError("src.yt_blocked")
+        if _is_youtube(query) and not cookies_available():
+            raise SourceError("src.yt_needs_cookies")
         is_audio = query.lower().endswith(STREAM_SUFFIXES) or await asyncio.to_thread(
             is_audio_stream, query
         )

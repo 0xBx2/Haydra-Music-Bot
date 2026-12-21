@@ -162,7 +162,8 @@ async def main() -> int:
     ctx, h, bot, voice, store, client = make_ctx(tmp)
 
     # سيرش مزيّف: من غير نت
-    def fake_search(query, limit=5):
+    def fake_search(query, limit=5, provider="soundcloud"):
+        fake_search.last_provider = provider
         return [Candidate(title=f"{query} 1", url="sc:1"), Candidate(title=f"{query} 2", url="sc:2")]
 
     def fake_resolve(candidate, limit, download_dir):
@@ -240,6 +241,18 @@ async def main() -> int:
     vote_off = Msg("/setvote off", user_id=1)
     await h["set_vote"](client, vote_off)
     check("قفل التصويت", (await store.get_settings(-1001))["vote_skip"] is False)
+
+    # يوتيوب من غير cookies.txt: بيترفض برسالة بتقول يعمل إيه
+    yt_source = Msg("/setsource youtube", user_id=1)
+    await h["set_source"](client, yt_source)
+    check("يوتيوب من غير كوكيز بيترفض",
+          yt_source.sent[-1][0] == ar("settings.set_source_no_cookies"))
+    check("المصدر فضل زي ما هو",
+          (await store.get_settings(-1001))["source"] == "soundcloud")
+
+    radio_source = Msg("/setsource radio", user_id=1)
+    await h["set_source"](client, radio_source)
+    check("الراديو مقبول", (await store.get_settings(-1001))["source"] == "radio")
 
     print("\n— التصويت —")
     vs = Msg("/voteskip", user_id=2)

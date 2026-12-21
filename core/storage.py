@@ -37,7 +37,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "max_duration_min": 15,
     "vote_skip": True,
     "vote_percent": 60,
-    "source": "soundcloud",  # soundcloud | radio
+    "source": "soundcloud",  # soundcloud | radio | youtube
     "language": "ar",  # ar | en — ملف في locales/
 }
 

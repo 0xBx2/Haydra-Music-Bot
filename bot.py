@@ -32,6 +32,7 @@ from pyrogram.methods.utilities.idle import idle
 
 import config as config_module
 from helpers import i18n
+from core import sources
 from core.calls import VoiceChat
 from helpers.context import Ctx
 from plugins import register_all
@@ -76,6 +77,8 @@ def build_clients(cfg: config_module.Config) -> tuple[Client, Client]:
 async def main() -> None:
     check_ffmpeg()
     cfg = config_module.load()
+    config_module.report_cookies(cfg)
+    sources.configure_cookies(cfg.yt_cookies)  # يوتيوب شغّال بس لو الملف موجود
 
     bot, assistant = build_clients(cfg)
     store = Storage(cfg.mongodb_uri)

@@ -7,6 +7,7 @@ later inside a handler where the error is hard to read.
 
 from __future__ import annotations
 
+import logging
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -16,6 +17,8 @@ from dotenv import load_dotenv
 from helpers import i18n
 
 load_dotenv()
+
+log = logging.getLogger(__name__)
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -77,7 +80,13 @@ class Config:
     thumb_font: str = ""
     card_style: str = "classic"
     avatar_path: Path = field(default_factory=lambda: BASE_DIR / "assets" / "avatar.jpg")
+    yt_cookies: Path = field(default_factory=lambda: BASE_DIR / "cookies.txt")
     mongodb_uri: str | None = None
+
+    @property
+    def yt_cookies_ready(self) -> bool:
+        """فيه ملف كوكيز يوتيوب على السيرفر؟"""
+        return self.yt_cookies.is_file()
 
 
 def load() -> Config:
@@ -100,5 +109,15 @@ def load() -> Config:
         thumb_font=os.getenv("THUMB_FONT", "").strip(),
         card_style=os.getenv("CARD_STYLE", "classic").strip() or "classic",
         avatar_path=_path("AVATAR_PATH", "assets/avatar.jpg"),
+        yt_cookies=_path("YT_COOKIES", "cookies.txt"),
         mongodb_uri=os.getenv("MONGODB_URI", "").strip() or None,
     )
+
+
+def report_cookies(config: Config) -> None:
+    """سطر واحد في اللوج يقول فيه كوكيز يوتيوب موجودة ولا لأ."""
+    if config.yt_cookies_ready:
+        log.info("🍪 كوكيز يوتيوب موجودة (%s) — يوتيوب شغّال.", config.yt_cookies)
+    else:
+        log.info("🍪 مفيش %s — يوتيوب هيترفض. حط الملف جنب البوت لو عايزه.",
+                 config.yt_cookies.name)

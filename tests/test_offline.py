@@ -28,6 +28,8 @@ from core.sources import Candidate, Track
 from core.storage import Storage
 from helpers.thumbs import Thumbnails
 
+ar = i18n.for_lang("ar")
+
 PASS, FAIL = "✅", "❌"
 failures = []
 
@@ -338,6 +340,54 @@ async def test_cards(tmp: pathlib.Path) -> None:
 # ---------- 5) مصادر ----------
 
 
+async def test_youtube_cookies(tmp: pathlib.Path) -> None:
+    print("\n— كوكيز يوتيوب —")
+    cfg = make_config(tmp)
+    link = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+
+    # 1) مفيش ملف خالص
+    sources.configure_cookies(None)
+    check("من غير ملف: الكوكيز مش متاحة", sources.cookies_available() is False)
+    check("الافتراضي cookies.txt جنب البوت",
+          cfg.yt_cookies.name == "cookies.txt" and cfg.yt_cookies_ready is False,
+          str(cfg.yt_cookies))
+    try:
+        await sources.resolve(link, cfg, 900)
+        check("لينك يوتيوب من غير كوكيز بيترفض", False, "عدّى من غير استثناء")
+    except sources.SourceError as exc:
+        check("لينك يوتيوب من غير كوكيز بيترفض", exc.key == "src.yt_needs_cookies", exc.key)
+    try:
+        sources.search("amr diab", provider="youtube")
+        check("سيرش يوتيوب من غير كوكيز بيترفض", False, "عدّى من غير استثناء")
+    except sources.SourceError as exc:
+        check("سيرش يوتيوب من غير كوكيز بيترفض", exc.key == "src.yt_needs_cookies", exc.key)
+
+    # 2) ملف مزيّف — yt-dlp بيرفضه، فالمسار التاني لازم يطلع
+    fake = tmp / "fake-cookies.txt"
+    fake.write_text("this is not a netscape cookies file\n", encoding="utf-8")
+    configured = sources.configure_cookies(fake)
+    check("ملف موجود: الكوكيز اتقرت", configured == fake and sources.cookies_available())
+    check("--cookies بيتبعت لكل نداء yt-dlp",
+          sources._options()["cookiefile"] == str(fake), str(sources._options().get("cookiefile")))
+    try:
+        await sources.resolve(link, cfg, 900)
+        check("كوكيز مرفوضة: رسالة واضحة", False, "عدّى من غير استثناء")
+    except sources.SourceError as exc:
+        check("كوكيز مرفوضة: رسالة واضحة", exc.key == "src.yt_cookies_rejected", exc.key)
+
+    # 3) ملف مش موجود -> configure بيرجّع None ومش بيكسر
+    sources.configure_cookies(tmp / "nope.txt")
+    check("مسار مش موجود بيتجاهل", sources.cookies_available() is False)
+    check("من غير ملف مفيش cookiefile في الخيارات", "cookiefile" not in sources._options())
+
+    # 4) الرسالة نفسها بتقول للمستخدم يعمل إيه
+    text = ar("src.yt_needs_cookies")
+    check("الرسالة بتذكر cookies.txt", "cookies.txt" in text)
+    check("الرسالة بتذكر حساب تاني", "تاني" in text)
+    check("الرسالة بالإنجليزي موجودة", "cookies.txt" in i18n.for_lang("en")("src.yt_needs_cookies"))
+    sources.configure_cookies(None)
+
+
 def test_sources() -> None:
     print("\n— المصادر —")
     stations = sources.search_stations("soma")
@@ -359,6 +409,7 @@ async def main() -> None:
     await test_player(tmp, store)
     test_wiring(tmp)
     test_sources()
+    await test_youtube_cookies(tmp)
     test_i18n()
     await test_cards(tmp)
 
