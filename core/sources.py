@@ -33,6 +33,7 @@ from urllib.parse import urlparse
 import yt_dlp
 
 from config import Config
+from core.cache import DownloadCache
 from helpers import netguard
 from helpers.i18n import LocalizedError, default as default_strings
 
@@ -83,6 +84,7 @@ YOUTUBE_HOSTS = ("youtube.com", "youtu.be", "youtube-nocookie.com")
 
 # ملف الكوكيز اللي بيتبعت لكل نداء yt-dlp. None يعني مفيش ملف.
 _cookies: Path | None = None
+_cache: DownloadCache | None = None
 
 # ملفات صوت واضحة: مش محتاجين نسأل ffprobe، بنديها لـ ffmpeg على طول.
 STREAM_SUFFIXES = (".mp3", ".m4a", ".opus", ".ogg", ".flac", ".wav", ".aac", ".m3u8")
@@ -107,6 +109,17 @@ STATIONS: list[tuple[str, str]] = [
     ("FIP", "https://icecast.radiofrance.fr/fip-midfi.mp3"),
     ("Zeno Chill", "https://stream.zeno.fm/0r0xa792kwzuv"),
 ]
+
+
+def configure_cache(directory: Path, max_bytes: int, ttl_days: int) -> DownloadCache:
+    """كاش التنزيلات. بيتنده من bot.py عند التشغيل."""
+    global _cache
+    _cache = DownloadCache(directory, max_bytes, max(0, int(ttl_days)) * 86400)
+    return _cache
+
+
+def cache() -> DownloadCache | None:
+    return _cache
 
 
 def configure_cookies(path: Path | None) -> Path | None:
@@ -243,11 +256,36 @@ def _oembed_artwork(page_url: str) -> str:
         return ""
 
 
+def _track_from_info(info: dict, path: Path, webpage: str) -> Track:
+    """تراك من بيانات الموقع + الملف اللي على القرص."""
+    artwork = info.get("thumbnail") or ""
+    if not artwork:
+        artwork = _oembed_artwork(webpage)
+    return Track(
+        title=info.get("title") or path.stem,
+        target=str(path),
+        source="youtube" if _is_youtube(webpage) else "soundcloud",
+        duration=int(info.get("duration") or 0),
+        webpage=webpage,
+        artwork=artwork,
+    )
+
+
 def _fetch(info: dict, download_dir: Path) -> Track:
-    """بلوكينج: نزّل أحسن صوت لحاجة عدّت الفحوصات."""
+    """بلوكينج: نزّل أحسن صوت لحاجة عدّت الفحوصات.
+
+    لو نفس التراك اتنزّل قبل كده ولسه في الكاش، بنرجّعه من غير تنزيل.
+    """
     url = info.get("webpage_url") or info.get("url")
     if not url:
         raise SourceError("src.no_download_link")
+
+    if _cache is not None:
+        cached = _cache.lookup(str(info.get("id") or ""))
+        if cached is not None:
+            _cache.touch(cached)
+            log.info("♻️ من الكاش: %s", cached.name)
+            return _track_from_info(info, cached, info.get("webpage_url") or url)
 
     options = _options({"format": "bestaudio/best",
                         "outtmpl": str(download_dir / "%(id)s.%(ext)s")})
@@ -258,19 +296,10 @@ def _fetch(info: dict, download_dir: Path) -> Track:
     if not path.exists():
         raise SourceError("src.download_missing")
 
-    webpage = done.get("webpage_url") or url
-    artwork = done.get("thumbnail") or ""
-    if not artwork:
-        artwork = _oembed_artwork(webpage)
+    if _cache is not None:
+        _cache.store(path)
 
-    return Track(
-        title=done.get("title") or path.stem,
-        target=str(path),
-        source="youtube" if _is_youtube(webpage) else "soundcloud",
-        duration=int(done.get("duration") or 0),
-        webpage=webpage,
-        artwork=artwork,
-    )
+    return _track_from_info(done, path, done.get("webpage_url") or url)
 
 
 def _too_long(seconds: int, limit: int) -> bool:

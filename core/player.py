@@ -123,8 +123,13 @@ class Player:
 
     async def _refresh_if_needed(self, chat_id: int, track: Track, limit: int,
                                  strings: Strings) -> Track | None:
-        """ملف ساوند كلاود قد يكون اتمسح من التنزيلات، بننزّله تاني."""
-        if track.source != "soundcloud":
+        """الملف ممكن يكون اتمسح من التنزيلات (أو الكاش شاله)، بننزّله تاني.
+
+        يوتيوب كمان: الكاش بيمسح القديم، فتراك مستني دوره ممكن يلاقي ملفه
+        اتشال. لو الكوكيز موجودة ينفع ننزّله تاني، لو مش موجودة الرسالة
+        بتقول للمستخدم السبب.
+        """
+        if track.source not in ("soundcloud", "youtube"):
             return track
         if track.target and Path(track.target).exists():
             return track

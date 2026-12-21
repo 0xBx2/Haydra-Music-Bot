@@ -534,6 +534,108 @@ async def test_dedup_and_limits(tmp: pathlib.Path) -> None:
     check("الحد في الكونفيج", make_config(tmp).max_parallel_downloads == 2)
 
 
+# ---------- 4.7) كاش التنزيلات ----------
+
+
+async def test_download_cache(tmp: pathlib.Path) -> None:
+    print("\n— كاش التنزيلات —")
+    import os
+    import time as clock
+
+    from core.cache import DownloadCache, safe_key
+
+    folder = tmp / "cache-dl"
+    folder.mkdir(parents=True, exist_ok=True)
+    for old in folder.iterdir():
+        old.unlink()
+
+    check("مفتاح غريب بيترفض", safe_key("../../etc/passwd") is None)
+    check("مفتاح فيه شرطة مائلة بيترفض", safe_key("a/b") is None)
+    check("مفتاح عادي بيعدّي", safe_key("dQw4w9WgXcQ") == "dQw4w9WgXcQ")
+
+    cache = DownloadCache(folder, max_bytes=1024 * 1024, ttl_seconds=7 * 86400)
+    check("كاش فاضي", cache.lookup("abc") is None)
+
+    song = folder / "abc.webm"
+    song.write_bytes(b"x" * 100)
+    check("بعد التنزيل بيتلاقى", cache.lookup("abc") == song)
+    check("ملف نص التنزيل مايتحسبش", not (folder / "abc.part").exists())
+
+    part = folder / "abc.part"
+    part.write_bytes(b"y" * 10)
+    check("ملف ناقص مايترجعش", cache.lookup("abc") == song)
+    part.unlink()
+
+    # المدة من آخر استخدام
+    old = clock.time() - 8 * 86400
+    os.utime(song, (old, old))
+    check("منتهي المدة مايترجعش", cache.lookup("abc") is None)
+    stats = cache.prune()
+    check("والتنظيف بيشيله", stats.removed == 1 and not song.exists(), str(stats))
+    check("والبايتات اتحسبت", stats.freed == 100, str(stats.freed))
+
+    # السقف: الأقدم استخدامًا بيتشال الأول
+    for name, age in (("one", 300), ("two", 200), ("three", 100)):
+        path = folder / f"{name}.webm"
+        path.write_bytes(b"z" * 10)
+        when = clock.time() - age
+        os.utime(path, (when, when))
+    small = DownloadCache(folder, max_bytes=25, ttl_seconds=7 * 86400)
+    check("قبل التنظيف الحجم أكبر من السقف", small.size() == 30, str(small.size()))
+    stats = small.prune()
+    check("السقف بيتمسك", stats.size <= 25, str(stats.size))
+    check("الأقدم هو اللي اتمسح", not (folder / "one.webm").exists())
+    check("الأحدث فضل", (folder / "three.webm").exists())
+    check("اللي بعده فضل", (folder / "two.webm").exists())
+    check("عشان 20 ميجا تحت السقف", stats.kept == 2, str(stats.kept))
+
+    # touch بيرجّع التراك للحياة
+    fresh = DownloadCache(folder, max_bytes=1024, ttl_seconds=3600)
+    check("الملف لسه موجود", fresh.lookup("two") is not None)
+    old = clock.time() - 3600
+    os.utime(folder / "two.webm", (old, old))
+    strict = DownloadCache(folder, max_bytes=1024, ttl_seconds=60)
+    check("بعد ساعة بقى منتهي", strict.lookup("two") is None)
+    fresh.touch(folder / "two.webm")
+    check("بعد الاستخدام رجع", strict.lookup("two") is not None)
+
+    # ومن جوه المسار الحقيقي: طلب تاني ماينزّلش تاني
+    cfg = make_config(tmp)
+    configured = sources.configure_cache(cfg.download_dir, 10 * 1024 * 1024, 7)
+    check("الكاش اتربط بالمصادر", sources.cache() is configured)
+    cfg.download_dir.mkdir(parents=True, exist_ok=True)
+    cached_file = cfg.download_dir / "track123.webm"
+    cached_file.write_bytes(b"a" * 50)
+
+    info = {"id": "track123", "title": "Cached Song", "duration": 200,
+            "webpage_url": "https://soundcloud.com/x/cached-song",
+            "thumbnail": "https://i1.sndcdn.com/x.jpg"}
+    track = sources._fetch(info, cfg.download_dir)
+    check("طلب تاني بياخد الملف من الكاش", track.target == str(cached_file), track.target)
+    check("والعنوان من غير تنزيل", track.title == "Cached Song")
+    check("والمصدر صح", track.source == "soundcloud")
+    check("والغلاف محفوظ", track.artwork.endswith("x.jpg"))
+    check("ومفيش ملف تاني اتنزل", len(list(cfg.download_dir.glob("track123*"))) == 1)
+
+    # تراك يوتيوب ملفه اتشال من الكاش: بيتنزّل تاني، مش بيموت
+    store = Storage(None)
+    player = Player(FakeBot(), FakeVoice(), store, Thumbnails(cfg.cache_dir), cfg)  # type: ignore[arg-type]
+    gone = Track(title="gone", target=str(cfg.download_dir / "gone.webm"),
+                 source="youtube", webpage="https://www.youtube.com/watch?v=gone")
+    real_resolve_url = sources.resolve_url
+    sources.resolve_url = lambda url, limit, folder, check=True: Track(
+        title="gone", target=str(folder / "gone.webm"), source="youtube", webpage=url)
+    fresh_track = await player._refresh_if_needed(
+        -55, gone, 900, i18n.for_lang("ar"))
+    check("ملف يوتيوب متمسوح بيتنزّل تاني",
+          fresh_track is not None and fresh_track.target == gone.target)
+    sources.resolve_url = real_resolve_url
+
+    empty = DownloadCache(tmp / "cache-empty", max_bytes=10, ttl_seconds=60)
+    check("مجلد مش موجود مايكسرش", empty.entries() == [] and empty.size() == 0)
+    sources._cache = None
+
+
 # ---------- 5) مصادر ----------
 
 
@@ -614,6 +716,7 @@ async def main() -> None:
     test_sources()
     await test_netguard(tmp)
     await test_dedup_and_limits(tmp)
+    await test_download_cache(tmp)
     await test_youtube_cookies(tmp)
     test_i18n()
     await test_cards(tmp)

@@ -80,6 +80,11 @@ async def main() -> None:
     config_module.report_cookies(cfg)
     sources.configure_cookies(cfg.yt_cookies)  # يوتيوب شغّال بس لو الملف موجود
     limits.configure(cfg.max_parallel_downloads)  # كام تنزيل في نفس الوقت
+    cache = sources.configure_cache(
+        cfg.download_dir, cfg.download_cache_mb * 1024 * 1024, cfg.download_ttl_days
+    )
+    log.info("🗄️ كاش التنزيلات: %.1f ميجا مستخدمة من %s",
+             cache.size() / 1048576, cfg.download_cache_mb)
     log.info("⬇️ أقصى تنزيلات في نفس الوقت: %s", limits.limit())
 
     bot, assistant = build_clients(cfg)
