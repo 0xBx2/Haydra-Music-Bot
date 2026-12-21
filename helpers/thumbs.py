@@ -123,7 +123,7 @@ class Thumbnails:
         self._regular = _first_usable(FONT_REGULAR, preferred_font)
         self._bold = _first_usable(FONT_BOLD, preferred_font)
         self._avatar_path = avatar_path or (cache_dir.parent / "assets" / "avatar.jpg")
-        self._avatar_cache: dict[int, object] = {}
+        self._avatar_cache: dict[object, object] = {}
         self._art_cache: dict[str, object] = {}
         self.style = style if style in STYLES else "cover"
         self.enabled = bool(self._regular and self._bold) and self._pillow_ok()
@@ -499,6 +499,54 @@ class Thumbnails:
         self._write(draw, right - badge - 12, bottom - badge + 12, name,
                     self._font(15), DIM, "ra")
 
+    def _portrait_disc(self, size: int):
+        """الصورة كلها جوّه الدايرة، والحواف المتبقية نسخة مموّهة منها.
+
+        «contain» مش «cover»: مفيش أي جزء من الصورة بيتقص. المربع بيتحط
+        جوّه الدايرة بأطرافه لامسة الحد، والباقي من الدايرة بيتغطّى بنسخة
+        مموّهة وغامقة من نفس الصورة عشان تفضل مليانة.
+        """
+        from PIL import Image, ImageDraw, ImageFilter
+
+        key = ("disc", size)
+        if key in self._avatar_cache:
+            return self._avatar_cache[key]
+
+        source = None
+        if self._avatar_path and Path(self._avatar_path).is_file():
+            try:
+                source = Image.open(self._avatar_path).convert("RGB")
+            except Exception:
+                source = None
+
+        if source is None:
+            disc = self._placeholder_avatar(size)
+            self._avatar_cache[key] = disc
+            return disc
+
+        # 1) خلفية الدايرة: نفس الصورة مموّهة وغامقة
+        backdrop = self._cover(source, size, size).filter(ImageFilter.GaussianBlur(14))
+        backdrop = Image.blend(backdrop, Image.new("RGB", (size, size), INK), 0.45)
+        circle_mask = Image.new("L", (size * 4, size * 4), 0)
+        ImageDraw.Draw(circle_mask).ellipse((0, 0, size * 4 - 1, size * 4 - 1), fill=255)
+        circle_mask = circle_mask.resize((size, size), Image.LANCZOS)
+
+        disc = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+        disc.paste(backdrop, (0, 0), circle_mask)
+
+        # 2) الصورة كاملة في النص: أطراف المربع لامسة الدايرة
+        side = max(1, int(size / (2 ** 0.5)))
+        photo = source.resize((side, side), Image.LANCZOS)
+        offset = (size - side) // 2
+        square_mask = Image.new("L", (side * 2, side * 2), 0)
+        ImageDraw.Draw(square_mask).rounded_rectangle((0, 0, side * 2 - 1, side * 2 - 1),
+                                                      radius=side // 12, fill=255)
+        square_mask = square_mask.resize((side, side), Image.LANCZOS)
+        disc.paste(photo, (offset, offset), square_mask)
+
+        self._avatar_cache[key] = disc
+        return disc
+
     def _dir_portrait(self, track, strings, accent, art, number, elapsed):
         """الغلاف مموّه كخلفية كاملة، وصورة صاحب البوت هي الدايرة الكبيرة.
 
@@ -520,7 +568,7 @@ class Thumbnails:
         shadow = shadow.filter(ImageFilter.GaussianBlur(16))
         image.paste(shadow, (cx - 20, cy - 20), shadow)
 
-        avatar = self._avatar(circle)
+        avatar = self._portrait_disc(circle)
         image.paste(avatar, (cx, cy), avatar)
         draw = ImageDraw.Draw(image)
         draw.ellipse((cx - 2, cy - 2, cx + circle + 2, cy + circle + 2),
@@ -558,9 +606,10 @@ class Thumbnails:
         self._progress(draw, MARGIN + circle + 32, 226, column, elapsed,
                        track.duration, accent)
 
-        self._requester_row(image, right, HEIGHT - MARGIN + 6, 44, accent,
-                            track.requester_name or strings("common.unknown_user"))
-        draw = ImageDraw.Draw(image)
+        # صاحب الطلب: اسم في سطر البيانات، من غير صورة
+        self._write(draw, right, HEIGHT - MARGIN - 12,
+                    track.requester_name or strings("common.unknown_user"),
+                    self._font(15), DIM, "ra")
         if number:
             self._write(draw, MARGIN + thumb + 14, ty + thumb - 4, f"#{number}",
                         self._font(13), FAINT, "la")
