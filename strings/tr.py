@@ -204,4 +204,5 @@ STRINGS = {
     'black.list': '🚫 Kara listedeki sohbetler ({count}):\n{lines}',
     'black.refused': '🚫 Bot bu sohbette kapalı.',
     'btn.cleanmode': '🧹 Oto temizlik',
+    'src.blocked_link': 'Bu bağlantı iç ağa işaret ediyor, açmayacağım.',
 }

@@ -378,4 +378,5 @@ STRINGS: dict[str, str] = {
     'black.list': '🚫 Blacklisted chats ({count}):\n{lines}',
     'black.refused': '🚫 The bot is switched off in this chat.',
     'btn.cleanmode': '🧹 Auto-clean',
+    'src.blocked_link': "That link points inside the network, so I won't open it.",
 }

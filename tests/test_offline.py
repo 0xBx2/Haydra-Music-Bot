@@ -379,6 +379,89 @@ async def test_cards(tmp: pathlib.Path) -> None:
     check("الكاش بيفرّق بين تراك بغلاف وتراك من غيره", path != first)
 
 
+# ---------- 4.5) حراسة اللينكات ----------
+
+
+async def test_netguard(tmp: pathlib.Path) -> None:
+    print("\n— حراسة اللينكات —")
+    from helpers import netguard
+    from helpers.thumbs import Thumbnails
+
+    real_resolve, real_head = netguard._resolve_host, netguard._head
+
+    def blocked(url: str, probe: bool = True) -> bool:
+        try:
+            netguard.check_url_sync(url, probe=probe)
+            return False
+        except netguard.BlockedTarget:
+            return True
+
+    # عناوين مكتوبة على طول، من غير DNS
+    for url in ("http://169.254.169.254/latest/meta-data/",
+                "http://127.0.0.1:27017/",
+                "http://0.0.0.0/",
+                "http://10.0.0.5/",
+                "http://172.16.3.4/",
+                "http://192.168.1.1/",
+                "http://100.64.0.1/",
+                "http://[::1]/",
+                "http://[fe80::1]/",
+                "http://[::ffff:127.0.0.1]/"):
+        check(f"مرفوض: {url}", blocked(url, probe=False), url)
+
+    for url in ("file:///etc/passwd", "ftp://example.com/x", "gopher://x/", "http://"):
+        check(f"مرفوض: {url}", blocked(url, probe=False), url)
+
+    check("عنوان عام بيعدّي",
+          netguard.check_url_sync("http://93.184.216.34/x", probe=False).endswith("/x"))
+
+    # أسماء: الفحص على كل العناوين مش أول واحد
+    netguard._resolve_host = lambda host, port: ["10.1.2.3"]
+    check("اسم بيحل لعنوان داخلي", blocked("http://internal.example/", probe=False))
+    netguard._resolve_host = lambda host, port: ["93.184.216.34", "127.0.0.1"]
+    check("اسم بيرجّع عنوان عام وواحد داخلي", blocked("http://mixed.example/", probe=False))
+    netguard._resolve_host = lambda host, port: ["93.184.216.34"]
+    check("اسم عام بيعدّي",
+          netguard.check_url_sync("https://soundcloud.com/x/y", probe=False).startswith("https://"))
+
+    # التحويلات: كل خطوة بتتفحص
+    netguard._head = lambda url, deadline: "http://169.254.169.254/latest/meta-data/"
+    check("تحويل لعنوان داخلي بيترفض", blocked("https://evil.example/go"))
+
+    calls = []
+    netguard._head = lambda url, deadline: (calls.append(url), "/next")[1]
+    check("تحويل لنفس الهوست مايتلفّش", not blocked("https://loop.example/next"))
+    check("ومابيتندهش عليه مرتين", len(calls) == 1, str(len(calls)))
+
+    chain = []
+    def hop(url, deadline):
+        chain.append(url)
+        return f"https://hop{len(chain)}.example/next"
+    netguard._head = hop
+    check("سلسلة تحويلات طويلة بتترفض", blocked("https://hop0.example/start"))
+
+    calls.clear()
+    netguard._head = lambda url, deadline: (calls.append(url), None)[1]
+    netguard.check_url_sync("https://plain.example/", probe=False)
+    check("probe=False مابيعملش طلب شبكة", calls == [])
+
+    netguard._resolve_host, netguard._head = real_resolve, real_head
+
+    # ومن جوه المسار الحقيقي
+    cfg = make_config(tmp)
+    try:
+        await sources.resolve("http://169.254.169.254/latest/meta-data/", cfg, 900)
+        check("resolve بيرفض اللينك الداخلي", False, "عدّى من غير استثناء")
+    except sources.SourceError as exc:
+        check("resolve بيرفض اللينك الداخلي", exc.key == "src.blocked_link", exc.key)
+    check("رسالة الرفض مش بتقول العنوان", "169.254" not in ar("src.blocked_link"))
+
+    # غلاف من لينك داخلي مايتنزّلش
+    thumbs = Thumbnails(tmp / "cache")
+    art = Track(title="x", target="x", artwork="http://127.0.0.1/cover.jpg")
+    check("غلاف من لينك داخلي مايتنزّلش", thumbs._download_artwork(art) is None)
+
+
 # ---------- 5) مصادر ----------
 
 
@@ -446,11 +529,18 @@ async def main() -> None:
     tmp = pathlib.Path("/tmp/haydra-tests")
     tmp.mkdir(parents=True, exist_ok=True)
 
+    # الاختبارات دي من غير نت: أي اسم دومين بيرجّع عنوان عام مزيّف،
+    # وأي طلب HEAD بيرجّع None (يعني مفيش تحويل).
+    from helpers import netguard
+    netguard._resolve_host = lambda host, port: ["93.184.216.34"]
+    netguard._head = lambda url, deadline: None
+
     test_queue()
     store = await test_storage(tmp)
     await test_player(tmp, store)
     test_wiring(tmp)
     test_sources()
+    await test_netguard(tmp)
     await test_youtube_cookies(tmp)
     test_i18n()
     await test_cards(tmp)

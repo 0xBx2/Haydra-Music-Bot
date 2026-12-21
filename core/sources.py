@@ -33,6 +33,7 @@ from urllib.parse import urlparse
 import yt_dlp
 
 from config import Config
+from helpers import netguard
 from helpers.i18n import LocalizedError, default as default_strings
 
 log = logging.getLogger(__name__)
@@ -138,6 +139,23 @@ def _is_youtube(url_or_host: str) -> bool:
 
 def _looks_like_url(text: str) -> bool:
     return text.startswith(("http://", "https://"))
+
+
+def _guard(url: str, probe: bool = True) -> None:
+    """بلوكينج: اللينك ده مسموح البوت يفتحه؟
+
+    الحراسة نفسها في helpers/netguard.py. هنا بنحوّل الرفض لمفتاح ترجمة
+    من غير ما نقول للمستخدم إيه العنوان اللي اترفض ولا ليه.
+    """
+    try:
+        netguard.check_url_sync(url, probe=probe)
+    except netguard.BlockedTarget:
+        log.warning("refused a link: target is not public")
+        raise SourceError("src.blocked_link") from None
+
+
+async def _guard_async(url: str, probe: bool = True) -> None:
+    await asyncio.to_thread(_guard, url, probe)
 
 
 def mmss(seconds: int) -> str:
@@ -303,8 +321,14 @@ def search_stations(query: str) -> list[Candidate]:
 # ---------- التحويل لتراك ----------
 
 
-def resolve_url(url: str, limit_seconds: int, download_dir: Path) -> Track:
-    """بلوكينج: لينك صفحة (ساوند كلاود، يوتيوب، غيره) -> تراك منزّل."""
+def resolve_url(url: str, limit_seconds: int, download_dir: Path,
+                check: bool = True) -> Track:
+    """بلوكينج: لينك صفحة (ساوند كلاود، يوتيوب، غيره) -> تراك منزّل.
+
+    check=False لما اللي بينادي يكون فحص اللينك خلاص (resolve بيفحص مرة).
+    """
+    if check:
+        _guard(url)
     if _is_youtube(url) and not cookies_available():
         raise SourceError("src.yt_needs_cookies")
     try:
@@ -355,11 +379,12 @@ async def resolve(query: str, config: Config, limit_seconds: int | None = None) 
     if _looks_like_url(query):
         if _is_youtube(query) and not cookies_available():
             raise SourceError("src.yt_needs_cookies")
+        await _guard_async(query)
         is_audio = query.lower().endswith(STREAM_SUFFIXES) or await asyncio.to_thread(
             is_audio_stream, query
         )
         if is_audio:
             return make_stream_track(query)
-        return await asyncio.to_thread(resolve_url, query, limit, config.download_dir)
+        return await asyncio.to_thread(resolve_url, query, limit, config.download_dir, False)
 
     raise SourceError("src.name_needs_pick")

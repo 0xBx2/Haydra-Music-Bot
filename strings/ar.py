@@ -385,4 +385,5 @@ STRINGS: dict[str, str] = {
     'black.list': '🚫 الشاتات المحظورة ({count}):\n{lines}',
     'black.refused': '🚫 البوت موقوف في الشات ده.',
     'btn.cleanmode': '🧹 مسح تلقائي',
+    'src.blocked_link': 'اللينك ده بيشاور على حاجة جوه الشبكة، ومش هفتحه.',
 }

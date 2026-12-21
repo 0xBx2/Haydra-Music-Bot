@@ -204,4 +204,5 @@ STRINGS = {
     'black.list': '🚫 Chats bloqués ({count}) :\n{lines}',
     'black.refused': '🚫 Le bot est désactivé dans ce chat.',
     'btn.cleanmode': '🧹 Nettoyage auto',
+    'src.blocked_link': "Ce lien pointe vers le réseau interne, je ne l'ouvre pas.",
 }

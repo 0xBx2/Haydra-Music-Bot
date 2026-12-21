@@ -35,7 +35,7 @@ import logging
 import urllib.request
 from pathlib import Path
 
-from helpers import i18n
+from helpers import i18n, netguard
 from core.sources import Track, mmss
 
 log = logging.getLogger(__name__)
@@ -178,6 +178,11 @@ class Thumbnails:
             return path
 
         try:
+            try:
+                netguard.check_url_sync(track.artwork, probe=False)
+            except netguard.BlockedTarget:
+                log.warning("refused artwork: target is not public")
+                return None
             request = urllib.request.Request(track.artwork, headers={"User-Agent": "Mozilla/5.0"})
             with urllib.request.urlopen(request, timeout=12) as response:
                 data = response.read(MAX_ARTWORK_BYTES + 1)

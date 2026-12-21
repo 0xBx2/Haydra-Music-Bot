@@ -204,4 +204,5 @@ STRINGS = {
     'black.list': '🚫 ब्लैकलिस्ट चैट ({count}):\n{lines}',
     'black.refused': '🚫 इस चैट में बॉट बंद है।',
     'btn.cleanmode': '🧹 अपने आप सफ़ाई',
+    'src.blocked_link': 'यह लिंक अंदरूनी नेटवर्क की ओर है, मैं इसे नहीं खोलूँगा।',
 }
