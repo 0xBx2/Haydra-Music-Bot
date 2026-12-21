@@ -319,7 +319,8 @@ async def test_cards(tmp: pathlib.Path) -> None:
     track_one = Track(title="Amr Diab - Tamally Maak", target="x", source="soundcloud",
                       duration=234, requester_name="حمزة")
     paths = await cards.preview(track_one, tmp / "cards", "ar", 7, 95)
-    check("تلات اتجاهات", set(paths) == {"cover", "split", "hero"}, f"طلع {list(paths)}")
+    check("أربع اتجاهات", set(paths) == {"portrait", "cover", "split", "hero"},
+          f"طلع {list(paths)}")
     check("كل اتجاه ملف موجود", all(p.exists() and p.stat().st_size > 3000 for p in paths.values()))
 
     first = await cards.get(track_one, "ar", 7, 95)
@@ -334,7 +335,7 @@ async def test_cards(tmp: pathlib.Path) -> None:
 
     long_title = Track(title="تراك عربي طويل جداً عشان نشوف اللف والتقطيع في الصورة " * 2,
                        target="x", source="radio", duration=3600, requester_name="Hamza Ahmed")
-    for style in ("cover", "split", "hero"):
+    for style in ("portrait", "cover", "split", "hero"):
         cards.style = style
         path = await cards.get(long_title, "en", 3, 30)
         check(f"ستايل {style} بيرسم عنوان طويل", path is not None and path.exists())
@@ -342,7 +343,7 @@ async def test_cards(tmp: pathlib.Path) -> None:
     # من غير غلاف: لازم يرسم عادي (mono) مش يقف
     no_art = Track(title="Lofi Beat", target="x", source="radio", duration=120,
                    requester_name="Hamza")
-    for style in ("cover", "split", "hero"):
+    for style in ("portrait", "cover", "split", "hero"):
         cards.style = style
         path = await cards.get(no_art, "ar", 1, 0)
         check(f"من غير غلاف: {style} بيرسم بديل", path is not None and path.exists())

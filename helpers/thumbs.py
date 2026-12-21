@@ -65,7 +65,7 @@ ARABIC_RANGES = (
     (0xFE70, 0xFEFF),
 )
 
-STYLES = ("cover", "split", "hero")
+STYLES = ("portrait", "cover", "split", "hero")
 FALLBACK_STYLE = "mono"
 
 INK = (10, 11, 16)
@@ -328,7 +328,8 @@ class Thumbnails:
         val = min(0.96, max(val, 0.72))
         return tuple(int(round(c * 255)) for c in hsv_to_rgb(h, sat, val))
 
-    def _blurred_backdrop(self, art, accent, blur: int = 26, darkness: float = 0.74):
+    def _blurred_backdrop(self, art, accent, blur: int = 26, darkness: float = 0.74,
+                          tint_mix: float = 0.35):
         """الغلاف مموّه وغامق كخلفية كاملة، بلمسة من لون الاكسنت."""
         from PIL import Image, ImageDraw, ImageFilter
 
@@ -340,7 +341,7 @@ class Thumbnails:
         backdrop = Image.blend(backdrop, Image.new("RGB", backdrop.size, INK), darkness)
         # صبغة خفيفة من الاكسنت عشان الخلفية تبقى دافية مش رمادية ميّتة
         tint = _mix(INK, accent, 0.16)
-        backdrop = Image.blend(backdrop, Image.new("RGB", backdrop.size, tint), 0.35)
+        backdrop = Image.blend(backdrop, Image.new("RGB", backdrop.size, tint), tint_mix)
 
         # فينييت بسيط
         vignette = Image.new("L", (WIDTH, HEIGHT), 0)
@@ -497,6 +498,73 @@ class Thumbnails:
         draw = ImageDraw.Draw(image)
         self._write(draw, right - badge - 12, bottom - badge + 12, name,
                     self._font(15), DIM, "ra")
+
+    def _dir_portrait(self, track, strings, accent, art, number, elapsed):
+        """الغلاف مموّه كخلفية كاملة، وصورة صاحب البوت هي الدايرة الكبيرة.
+
+        ده الاتجاه الافتراضي: الخلفية بتقول إيه الأغنية، والصورة بتقول مين
+        صاحب البوت، والغلاف نفسه بيفضل صغير في الركن عشان الأغنية تفضل معروفة.
+        """
+        from PIL import Image, ImageDraw, ImageFilter
+
+        image = self._blurred_backdrop(art, accent, blur=42, darkness=0.76, tint_mix=0.18)
+        draw = ImageDraw.Draw(image)
+
+        circle = 200
+        cx, cy = MARGIN, 56
+
+        # ظل خفيف تحت الصورة عشان تطفو على الخلفية
+        shadow = Image.new("RGBA", (circle + 40, circle + 40), (0, 0, 0, 0))
+        ImageDraw.Draw(shadow).ellipse((20, 26, circle + 20, circle + 20),
+                                       fill=(0, 0, 0, 150))
+        shadow = shadow.filter(ImageFilter.GaussianBlur(16))
+        image.paste(shadow, (cx - 20, cy - 20), shadow)
+
+        avatar = self._avatar(circle)
+        image.paste(avatar, (cx, cy), avatar)
+        draw = ImageDraw.Draw(image)
+        draw.ellipse((cx - 2, cy - 2, cx + circle + 2, cy + circle + 2),
+                     outline=accent + (170,), width=2)
+
+        # الغلاف صغير في الركن، عشان الأغنية تفضل معروفة
+        thumb = 60
+        ty = HEIGHT - MARGIN - thumb + 4
+        if art is not None:
+            square, _ = self._shadowed_disc(art, thumb, radius=10)
+            image.paste(square, (MARGIN - 20, ty - 20), square)
+            draw = ImageDraw.Draw(image)
+            draw.rounded_rectangle((MARGIN - 1, ty - 1, MARGIN + thumb + 1, ty + thumb + 1),
+                                   radius=10, outline=(255, 255, 255, 60), width=1)
+        else:
+            self._mono_mark(image, MARGIN, ty, thumb, accent)
+            draw = ImageDraw.Draw(image)
+
+        right = WIDTH - MARGIN
+        column = right - (MARGIN + circle + 32)
+        self._write(draw, right, MARGIN, strings("card.now"), self._font(13, bold=True),
+                    accent, "ra")
+
+        title_font = self._font(34, bold=True)
+        artist, title = track.artist_title
+        lines = self._wrap(draw, title, title_font, column, 2)
+        block = len(lines) * 42 + (30 if artist else 0)
+        y = 66 + max(0, (172 - block) // 2)
+        for line in lines:
+            self._write(draw, right, y, line, title_font, TEXT, "ra")
+            y += 42
+        if artist:
+            self._write(draw, right, y + 2, artist, self._font(18), DIM, "ra")
+
+        self._progress(draw, MARGIN + circle + 32, 226, column, elapsed,
+                       track.duration, accent)
+
+        self._requester_row(image, right, HEIGHT - MARGIN + 6, 44, accent,
+                            track.requester_name or strings("common.unknown_user"))
+        draw = ImageDraw.Draw(image)
+        if number:
+            self._write(draw, MARGIN + thumb + 14, ty + thumb - 4, f"#{number}",
+                        self._font(13), FAINT, "la")
+        return image
 
     def _dir_cover(self, track, strings, accent, art, number, elapsed):
         """الغلاف دايرة على الشمال، خلفية مموّهة منه، النص على اليمين."""
@@ -701,6 +769,7 @@ class Thumbnails:
             style = FALLBACK_STYLE  # مفيش غلاف: نروح للستايل المصمم
         accent = self._accent_from(art)
         builder = {
+            "portrait": self._dir_portrait,
             "cover": self._dir_cover,
             "split": self._dir_split,
             "hero": self._dir_hero,
