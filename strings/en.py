@@ -368,4 +368,8 @@ STRINGS: dict[str, str] = {
     'song.usage': 'Use: /song a song name — I download it and send it as a file.',
     'song.sending': 'Downloading it, then sending…',
     'song.too_big': 'The file is {size} MB, over the {limit} MB limit.',
+    'auth.added': '✅ {name} can control playback here now.',
+    'auth.removed': '🗑 {name} can no longer control playback.',
+    'auth.usage': "Reply to someone's message with /auth, or /auth 123456789. /auth alone lists them.",
+    'auth.list': '👤 Authorised ({count}):\n{lines}',
 }

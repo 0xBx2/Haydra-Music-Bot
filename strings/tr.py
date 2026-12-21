@@ -194,4 +194,8 @@ STRINGS = {
     'song.usage': 'Şöyle kullan: /song şarkı adı — indirip dosya olarak gönderirim.',
     'song.sending': 'İndiriyorum, sonra göndereceğim…',
     'song.too_big': 'Dosya {size} MB, {limit} MB sınırının üstünde.',
+    'auth.added': '✅ {name} artık burada oynatmayı yönetebilir.',
+    'auth.removed': '🗑 {name} artık oynatmayı yönetemez.',
+    'auth.usage': 'Birinin mesajına /auth ile yanıt ver, ya da /auth 123456789. Tek başına /auth listeyi gösterir.',
+    'auth.list': '👤 Yetkililer ({count}):\n{lines}',
 }

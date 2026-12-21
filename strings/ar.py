@@ -375,4 +375,8 @@ STRINGS: dict[str, str] = {
     'song.usage': 'استخدم: /song اسم الأغنية — هنزّلها وأبعتهالك ملف.',
     'song.sending': 'بنزّل وببعته…',
     'song.too_big': 'الملف {size} ميجا، أكبر من الحد ({limit} ميجا).',
+    'auth.added': '✅ {name} بقى يقدر يتحكم في التشغيل هنا.',
+    'auth.removed': '🗑 {name} مابقاش متحكم.',
+    'auth.usage': 'رد على رسالة الشخص بـ /auth، أو /auth 123456789. و/auth لوحدها بتعرض القايمة.',
+    'auth.list': '👤 المصرح لهم ({count}):\n{lines}',
 }

@@ -194,4 +194,8 @@ STRINGS = {
     'song.usage': 'Pakai: /song judul lagu — aku unduh lalu kirim sebagai file.',
     'song.sending': 'Lagi ngunduh, habis itu kukirim…',
     'song.too_big': 'File-nya {size} MB, lewat batas {limit} MB.',
+    'auth.added': '✅ {name} sekarang bisa mengatur pemutaran di sini.',
+    'auth.removed': '🗑 {name} nggak bisa mengatur pemutaran lagi.',
+    'auth.usage': 'Balas pesan seseorang dengan /auth, atau /auth 123456789. /auth sendirian menampilkan daftarnya.',
+    'auth.list': '👤 Diizinkan ({count}):\n{lines}',
 }

@@ -412,6 +412,30 @@ async def main() -> int:
     ctx.config.yt_cookies.unlink(missing_ok=True)
     sources.configure_cookies(None)
 
+    print("\n— التصريح —")
+    auth_msg = Msg("/auth 555", user_id=1)
+    await h["auth"](client, auth_msg)
+    check("اتضاف للقايمة", "555" in auth_msg.sent[-1][0] or ar("auth.added", name="555") in auth_msg.sent[-1][0])
+    check("متخزن", 555 in await store.list_auth(-1001))
+
+    # واحد متصرح له يتحكم من غير ما يبقى أدمن
+    voice.participants = 3
+    await ctx.player.enqueue(-1001, Track(title="auth track", target="/tmp/a.m4a", duration=10))
+    pause_msg = Msg("/pause", user_id=555)
+    await h["pause"](client, pause_msg)
+    check("المتصرح له يقدر يتحكم", pause_msg.sent[-1][0] != ar("perm.admins_only"),
+          pause_msg.sent[-1][0])
+    await ctx.player.resume(-1001)
+    await ctx.player.stop(-1001)
+
+    unauth_msg = Msg("/unauth 555", user_id=1)
+    await h["unauth"](client, unauth_msg)
+    check("اتشال من القايمة", 555 not in await store.list_auth(-1001))
+
+    denied = Msg("/auth 777", user_id=2)
+    await h["auth"](client, denied)
+    check("غير المشرف مايصرحش", denied.sent[-1][0] == ar("perm.admins_only"))
+
     print("\n— /song —")
     song_ok = Msg("/song amr diab", user_id=2)
     await h["song"](client, song_ok)

@@ -6,6 +6,7 @@ from pyrogram import Client, filters
 from pyrogram.types import Message
 
 from helpers.decorators import guarded
+from helpers._utils import target_of
 from helpers.context import Ctx
 
 
@@ -76,3 +77,47 @@ def register(ctx: Ctx) -> None:
             strings("settings.saved", name=strings("settings.name_source"),
                     value=strings(f"settings.source_{argument}"))
         )
+
+    # ---------- المصرح لهم في الجروب ----------
+
+    @bot.on_message(filters.command("auth") & filters.group)
+    @guarded
+    async def auth(_, message: Message) -> None:
+        strings = await ctx.strings(message.chat.id)
+        if not await ctx.perms.can_control(message.chat.id, message.from_user.id):
+            await message.reply_text(strings("perm.admins_only"))
+            return
+
+        target = target_of(message)
+        if target is None:
+            people = await ctx.store.list_auth(message.chat.id)
+            if not people:
+                await message.reply_text(strings("auth.usage"))
+                return
+            lines = "\n".join(
+                strings("common.bullet_line", name=name or uid, uid=uid)
+                for uid, name in people.items()
+            )
+            await message.reply_text(strings("auth.list", count=len(people), lines=lines))
+            return
+
+        user_id, name = target
+        await ctx.store.add_auth(message.chat.id, user_id, name)
+        await message.reply_text(strings("auth.added", name=name))
+
+    @bot.on_message(filters.command("unauth") & filters.group)
+    @guarded
+    async def unauth(_, message: Message) -> None:
+        strings = await ctx.strings(message.chat.id)
+        if not await ctx.perms.can_control(message.chat.id, message.from_user.id):
+            await message.reply_text(strings("perm.admins_only"))
+            return
+        target = target_of(message)
+        if target is None:
+            await message.reply_text(strings("auth.usage"))
+            return
+        user_id, name = target
+        if not await ctx.store.remove_auth(message.chat.id, user_id):
+            await message.reply_text(strings("auth.usage"))
+            return
+        await message.reply_text(strings("auth.removed", name=name))

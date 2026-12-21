@@ -194,4 +194,8 @@ STRINGS = {
     'song.usage': "Utilise : /song un titre — je le télécharge et je te l'envoie en fichier.",
     'song.sending': "Je télécharge, puis j'envoie…",
     'song.too_big': 'Le fichier fait {size} Mo, au-delà de la limite de {limit} Mo.',
+    'auth.added': '✅ {name} peut contrôler la lecture ici.',
+    'auth.removed': '🗑 {name} ne contrôle plus la lecture.',
+    'auth.usage': "Réponds au message de quelqu'un avec /auth, ou /auth 123456789. /auth seul affiche la liste.",
+    'auth.list': '👤 Autorisés ({count}) :\n{lines}',
 }

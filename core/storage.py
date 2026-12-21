@@ -155,6 +155,34 @@ class Storage:
         )
         return int(doc.get("plays", 1))
 
+    # ---------- المصريح لهم في الجروب ----------
+
+    async def add_auth(self, chat_id: int, user_id: int, name: str = "") -> None:
+        """مستخدم مسموح له يتحكم في التشغيل من غير ما يبقى أدمن."""
+        if not self.connected:
+            doc = self._memory["chats"].setdefault(chat_id, {})
+            people = doc.setdefault("auth", {})
+            people[str(user_id)] = name
+            return
+        await self._db[CHATS].update_one(
+            {"_id": chat_id},
+            {"$set": {f"auth.{user_id}": name}, "$setOnInsert": {"created_at": _now()}},
+            upsert=True,
+        )
+
+    async def remove_auth(self, chat_id: int, user_id: int) -> bool:
+        if not self.connected:
+            doc = self._memory["chats"].setdefault(chat_id, {})
+            return doc.setdefault("auth", {}).pop(str(user_id), None) is not None
+        result = await self._db[CHATS].update_one(
+            {"_id": chat_id}, {"$unset": {f"auth.{user_id}": ""}}
+        )
+        return bool(result.modified_count)
+
+    async def list_auth(self, chat_id: int) -> dict[int, str]:
+        doc = await self.get_chat(chat_id)
+        return {int(uid): name for uid, name in (doc.get("auth") or {}).items()}
+
     # ---------- السودو ----------
 
     async def add_sudo(self, user_id: int, name: str = "") -> None:

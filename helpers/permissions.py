@@ -49,8 +49,17 @@ class Permissions:
             return False
         return member.status in ADMIN_STATUSES
 
+    async def is_authorised(self, chat_id: int, user_id: int) -> bool:
+        """مصرّح له في الجروب ده تحديدًا، من غير ما يبقى أدمن."""
+        return user_id in await self._store.list_auth(chat_id)
+
     async def can_control(self, chat_id: int, user_id: int) -> bool:
-        """يتحكم في التشغيل: تخطي، وقف، تكرار..."""
+        """يتحكم في التشغيل: تخطي، وقف، تكرار...
+
+        تلات طبقات: سودو، أو أدمن الجروب، أو واحد من المصرح لهم فيه.
+        """
         if await self.is_sudo(user_id):
+            return True
+        if await self.is_authorised(chat_id, user_id):
             return True
         return await self.is_chat_admin(chat_id, user_id)
