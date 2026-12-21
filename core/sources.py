@@ -24,6 +24,7 @@ import asyncio
 import json
 import logging
 import subprocess
+import time
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass
@@ -189,6 +190,36 @@ COOKIE_TROUBLE = (
 )
 
 
+# أخطاء بتعدّي لو حاولنا تاني: الشبكة قطعت، الموقع زحم، السيرفر تعب
+TRANSIENT_MARKERS = (
+    "timed out",
+    "timeout",
+    "connection reset",
+    "connection aborted",
+    "connection refused",
+    "temporary failure",
+    "unable to download",
+    "too many requests",
+    "http error 5",
+    "http error 429",
+    "503",
+    "502",
+    "504",
+)
+
+RETRY_DELAYS = (1.5, 4.0)  # ثواني بين المحاولات
+
+
+def _is_transient(exc: Exception) -> bool:
+    """الخطأ ده يستاهل محاولة تانية، ولا هيفضل يفشل زي ما هو؟"""
+    text = str(exc).lower()
+    if any(marker in text for marker in COOKIE_TROUBLE):
+        return False  # كوكيز مش هتتصلح بمحاولة تانية
+    if "drm" in text or "private" in text or "unavailable" in text:
+        return False
+    return any(marker in text for marker in TRANSIENT_MARKERS)
+
+
 def _clean_error(exc: Exception) -> tuple[str, dict]:
     """نحوّل استثناء yt-dlp لمفتاح ترجمة + معاملاته."""
     text = str(exc).replace("ERROR: ", "").strip()
@@ -289,8 +320,19 @@ def _fetch(info: dict, download_dir: Path) -> Track:
 
     options = _options({"format": "bestaudio/best",
                         "outtmpl": str(download_dir / "%(id)s.%(ext)s")})
-    with yt_dlp.YoutubeDL(options) as ydl:
-        done = ydl.extract_info(url, download=True)
+    done = None
+    for attempt in range(len(RETRY_DELAYS) + 1):
+        try:
+            with yt_dlp.YoutubeDL(options) as ydl:
+                done = ydl.extract_info(url, download=True)
+            break
+        except Exception as exc:
+            if attempt == len(RETRY_DELAYS) or not _is_transient(exc):
+                raise
+            wait = RETRY_DELAYS[attempt]
+            log.warning("⬇️ تنزيل فشل (%s)، محاولة تانية بعد %.1f ثانية",
+                        type(exc).__name__, wait)
+            time.sleep(wait)
 
     path = Path(ydl.prepare_filename(done))
     if not path.exists():

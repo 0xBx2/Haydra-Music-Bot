@@ -34,6 +34,8 @@ from helpers.ui import controls_keyboard
 
 log = logging.getLogger(__name__)
 
+MAX_FAILED = 3  # تراكات تفشل ورا بعض قبل ما نسيب الطابور
+
 
 @dataclass
 class VoteResult:
@@ -52,6 +54,7 @@ class Player:
         self._config = config
         self._queues = Queues()
         self._locks: dict[int, asyncio.Lock] = {}
+        self._failed: dict[int, int] = {}  # تراكات فشلت ورا بعض في الجروب
 
     # ---------- أدوات صغيرة ----------
 
@@ -112,14 +115,43 @@ class Player:
             await self._voice.play(chat_id, track.target)
         except VoiceChatError as exc:
             await self._say(chat_id, strings(exc.key, **exc.params))
+            await self._recover(chat_id, strings)
+            return
+        except Exception as exc:
+            log.exception("playback failed in %s", chat_id)
+            await self._say(chat_id, strings("err.unknown", error=str(exc)[:160]))
+            await self._recover(chat_id, strings)
             return
 
+        self._failed[chat_id] = 0
         queue = self.queue(chat_id)
         queue.paused = False
         queue.mark_started()
         played = await self._store.bump_plays(chat_id, track.title)
         log.info("playing %r in %s (#%s)", track.title, chat_id, played)
         await self._announce(chat_id, track, played, strings)
+
+    async def _recover(self, chat_id: int, strings: Strings) -> None:
+        """تراك مش راضي يتشغّل: عدّيه وكمّل اللي بعده.
+
+        من غير ده الطابور كان بيقف على تراك بايظ والكول يفضل ساكت.
+        بعد MAX_FAILED مرات ورا بعض بنوقف بدل ما نلفّ على الطابور كله.
+        """
+        failures = self._failed.get(chat_id, 0) + 1
+        self._failed[chat_id] = failures
+        queue = self.queue(chat_id)
+        queue.mark_stopped()
+
+        if failures >= MAX_FAILED:
+            self._failed[chat_id] = 0
+            queue.clear()
+            await self._say(chat_id, strings("play.gave_up"))
+            return
+
+        following = queue.advance(finished=False)  # skip، مش finished
+        if following is None:
+            return
+        await self._play(chat_id, following)
 
     async def _refresh_if_needed(self, chat_id: int, track: Track, limit: int,
                                  strings: Strings) -> Track | None:

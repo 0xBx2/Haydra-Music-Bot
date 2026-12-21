@@ -380,4 +380,5 @@ STRINGS: dict[str, str] = {
     'btn.cleanmode': '🧹 Auto-clean',
     'src.blocked_link': "That link points inside the network, so I won't open it.",
     'play.already': '“{title}” is already in the queue.',
+    'play.gave_up': "Several tracks in a row wouldn't play, so I stopped. Try again in a bit.",
 }

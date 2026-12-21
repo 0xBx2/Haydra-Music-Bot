@@ -206,4 +206,5 @@ STRINGS = {
     'btn.cleanmode': '🧹 Nettoyage auto',
     'src.blocked_link': "Ce lien pointe vers le réseau interne, je ne l'ouvre pas.",
     'play.already': '«\xa0{title}\xa0» est déjà dans la file.',
+    'play.gave_up': "Plusieurs morceaux d'affilée n'ont pas pu être lus, donc je m'arrête.",
 }

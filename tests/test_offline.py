@@ -636,6 +636,126 @@ async def test_download_cache(tmp: pathlib.Path) -> None:
     sources._cache = None
 
 
+# ---------- 4.8) إعادة المحاولة والتخطي ----------
+
+
+async def test_retry_and_fallback(tmp: pathlib.Path) -> None:
+    print("\n— إعادة المحاولة والتخطي —")
+    import yt_dlp as real_yt_dlp
+
+    check("مهلة = بيحاول تاني", sources._is_transient(RuntimeError("read timed out")))
+    check("503 = بيحاول تاني", sources._is_transient(RuntimeError("HTTP Error 503")))
+    check("429 = بيحاول تاني", sources._is_transient(RuntimeError("HTTP Error 429")))
+    check("كوكيز = مايحاولش", not sources._is_transient(RuntimeError("Sign in to confirm you're not a bot")))
+    check("DRM = مايحاولش", not sources._is_transient(RuntimeError("This video is DRM protected")))
+    check("404 = مايحاولش", not sources._is_transient(RuntimeError("Video unavailable")))
+
+    cfg = make_config(tmp)
+    cfg.download_dir.mkdir(parents=True, exist_ok=True)
+    target = cfg.download_dir / "retryme.webm"
+    target.write_bytes(b"a" * 20)
+    sources._cache = None
+
+    attempts = []
+    sleeps = []
+
+    class FlakyYDL:
+        def __init__(self, options):
+            self.options = options
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def extract_info(self, url, download=True):
+            attempts.append(url)
+            if len(attempts) < 3:
+                raise RuntimeError("HTTP Error 503 from the server")
+            return {"id": "retryme", "title": "Retried", "duration": 30,
+                    "webpage_url": "https://soundcloud.com/x/retryme"}
+
+        def prepare_filename(self, done):
+            return str(target)
+
+    real_sleep = sources.time.sleep
+    sources.time.sleep = sleeps.append
+    real_ydl = real_yt_dlp.YoutubeDL
+    real_yt_dlp.YoutubeDL = FlakyYDL
+    info = {"id": "retryme", "title": "Retried", "duration": 30,
+            "webpage_url": "https://soundcloud.com/x/retryme"}
+    try:
+        got = sources._fetch(info, cfg.download_dir)
+        check("بعد محاولتين بايظين نجح", got.title == "Retried")
+        check("اتحاول 3 مرات", len(attempts) == 3, str(len(attempts)))
+        check("استنى بين المحاولات", sleeps == [1.5, 4.0], str(sleeps))
+    finally:
+        real_yt_dlp.YoutubeDL = real_ydl
+        sources.time.sleep = real_sleep
+
+    attempts.clear()
+    sleeps.clear()
+
+    class BrokenYDL(FlakyYDL):
+        def extract_info(self, url, download=True):
+            attempts.append(url)
+            raise RuntimeError("Sign in to confirm you're not a bot")
+
+    real_yt_dlp.YoutubeDL = BrokenYDL
+    try:
+        try:
+            sources._fetch(info, cfg.download_dir)
+            check("خطأ دائم مايتكررش", False, "عدّى من غير استثناء")
+        except RuntimeError:
+            check("خطأ دائم مايتكررش", len(attempts) == 1 and sleeps == [],
+                  f"{len(attempts)}/{sleeps}")
+    finally:
+        real_yt_dlp.YoutubeDL = real_ydl
+
+    store = Storage(None)
+    bot = FakeBot()
+
+    class PickyVoice(FakeVoice):
+        def __init__(self):
+            super().__init__()
+            self.bad = {"/tmp/broken.m4a"}
+
+        async def play(self, chat_id, target):
+            if target in self.bad:
+                raise RuntimeError("ffmpeg died")
+            await super().play(chat_id, target)
+
+    voice = PickyVoice()
+    player = Player(bot, voice, store, Thumbnails(cfg.cache_dir), cfg)  # type: ignore[arg-type]
+    chat = -404
+
+    await store.update_settings(chat, max_duration_min=15)
+    bad = Track(title="bad", target="/tmp/broken.m4a", source="file")
+    good = Track(title="good", target="/tmp/works.m4a", source="file")
+    await player.enqueue(chat, bad)
+    await player.enqueue(chat, good)
+    await asyncio.sleep(0.05)
+
+    played = [target for _, target in voice.played]
+    check("التراك البايظ ماشتغلش", "/tmp/broken.m4a" not in played)
+    check("اللي بعده اشتغل", "/tmp/works.m4a" in played, str(played))
+    check("والعدّاد اتصفّر بعد النجاح", player._failed.get(chat) == 0)
+
+    chat2 = -405
+    await store.update_settings(chat2, max_duration_min=15)
+    voice.bad.update(f"/tmp/broken{index}.m4a" for index in range(5))
+    queue2 = player.queue(chat2)
+    for index in range(5):
+        queue2.add(Track(title=f"bad{index}", target=f"/tmp/broken{index}.m4a", source="file"))
+    await player.start_next(chat2)
+    await asyncio.sleep(0.05)
+    check("بعد 3 فشل الطابور اتفضّى", player.queue(chat2).total() == 0,
+          str(player.queue(chat2).total()))
+    check("وفيه رسالة بتقول وقفت",
+          any("أكتر من تراك" in item[1] for item in bot.messages), str(bot.messages[-2:]))
+
+
 # ---------- 5) مصادر ----------
 
 
@@ -717,6 +837,7 @@ async def main() -> None:
     await test_netguard(tmp)
     await test_dedup_and_limits(tmp)
     await test_download_cache(tmp)
+    await test_retry_and_fallback(tmp)
     await test_youtube_cookies(tmp)
     test_i18n()
     await test_cards(tmp)
