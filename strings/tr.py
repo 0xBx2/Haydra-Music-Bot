@@ -176,4 +176,11 @@ STRINGS = {
     'ctl.volume_set': 'Ses {volume} oldu.',
     'ctl.volume_usage': 'Şöyle kullan: /volume 1 ile 200 arası',
     'ctl.seek_unsupported': 'Parça içinde ileri sarma bu py-tgcalls sürümünde yok.',
+    'ctl.muted': '🔇 Yardımcı hesabın sesi kısıldı.',
+    'ctl.unmuted': '🔊 Yardımcı hesabın sesi geri açıldı.',
+    'ping.result': '🏓 {ms} ms',
+    'active.header': '🎵 {count} sohbette çalıyor:',
+    'active.item': '• {chat} — {title}',
+    'active.none': 'Hiçbir yerde bir şey çalmıyor.',
+    'reload.done': '♻️ {count} modül yeniden yüklendi. Başarısız: {failed}',
 }

@@ -223,6 +223,27 @@ class Player:
         queue.mark_resumed()
         return True
 
+    async def volume(self, chat_id: int, level: int) -> bool:
+        return await self._voice.volume(chat_id, max(1, min(200, level)))
+
+    async def mute(self, chat_id: int) -> bool:
+        return await self._voice.mute(chat_id)
+
+    async def unmute(self, chat_id: int) -> bool:
+        return await self._voice.unmute(chat_id)
+
+    def ping(self) -> int:
+        return self._voice.ping
+
+    def active(self) -> list[tuple[int, str]]:
+        """الشاتات اللي بيتشغّل فيها حاجة دلوقتي."""
+        found = []
+        for chat_id in self._queues.playing_chats():
+            track = self._queues.get(chat_id).current()
+            if track is not None:
+                found.append((chat_id, track.title))
+        return found
+
     async def stop(self, chat_id: int) -> bool:
         async with self._lock(chat_id):
             queue = self.queue(chat_id)

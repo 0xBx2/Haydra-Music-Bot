@@ -62,6 +62,34 @@ class VoiceChat:
         except NotInCallError:
             return False
 
+    async def volume(self, chat_id: int, level: int) -> bool:
+        """مستوى الصوت من 1 لـ 200. بيرمي لو مش في كول."""
+        try:
+            await self._call.change_volume_call(chat_id, level)
+            return True
+        except NotInCallError:
+            return False
+
+    async def mute(self, chat_id: int) -> bool:
+        try:
+            return await self._call.mute(chat_id)
+        except NotInCallError:
+            return False
+
+    async def unmute(self, chat_id: int) -> bool:
+        try:
+            return await self._call.unmute(chat_id)
+        except NotInCallError:
+            return False
+
+    @property
+    def ping(self) -> int:
+        """زمن الرحلة بالمللي ثانية من py-tgcalls نفسه."""
+        try:
+            return int(self._call.ping)
+        except Exception:
+            return 0
+
     async def leave(self, chat_id: int) -> bool:
         """اطلع من الكول. True لو كنا جواه فعلاً."""
         try:

@@ -26,6 +26,11 @@
 | `/setvote 60` أو `on/off` | نسبة التصويت أو قفله | مشرف/سودو |
 | `/setsource soundcloud\|youtube\|radio` | مصدر البحث الافتراضي | مشرف/سودو |
 | `/setlang ar\|en` | لغة البوت في الجروب | مشرف/سودو |
+| `/volume 1-200` | مستوى الصوت | مشرف/سودو |
+| `/mute` `/unmute` | كتم المساعد ورجوعه | مشرف/سودو |
+| `/ping` | سرعة الاستجابة | الكل |
+| `/active` | الشاتات اللي بيتشغّل فيها دلوقتي | مشرف/سودو |
+| `/reload` | إعادة تحميل الأوامر | سودو |
 | `/saveplaylist` `/playlists` `/loadplaylist` `/delplaylist` | بلاي ليستات الجروب | الكل / مشرف للحفظ |
 | `/addsudo` `/delsudo` | إدارة السودو | المالك |
 | `/sudoers` `/stats` | السودو والإحصائيات | سودو |
@@ -64,6 +69,7 @@ plugins/             الأوامر — ملف لكل مجموعة، كل واح
   admin.py             /setmax /setvote /setsource
   sudo.py              /addsudo /delsudo /sudoers
   stats.py             /stats
+  tools.py             /ping /active /reload /volume /mute /unmute
 strings/             كل الكلام: ar.py و en.py
 assets/              صورتك للكارت
 tests/               الاختبارات: test_offline.py و test_handlers.py

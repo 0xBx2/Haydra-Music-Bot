@@ -176,4 +176,11 @@ STRINGS = {
     'ctl.volume_set': 'Volume à {volume}.',
     'ctl.volume_usage': 'Utilise : /volume entre 1 et 200',
     'ctl.seek_unsupported': "Avancer dans un morceau n'est pas supporté par cette version de py-tgcalls.",
+    'ctl.muted': '🔇 Assistant en sourdine.',
+    'ctl.unmuted': "🔊 Son de l'assistant rétabli.",
+    'ping.result': '🏓 {ms} ms',
+    'active.header': '🎵 En lecture dans {count} chats :',
+    'active.item': '• {chat} — {title}',
+    'active.none': 'Rien ne joue nulle part.',
+    'reload.done': '♻️ {count} modules rechargés. Échecs : {failed}',
 }

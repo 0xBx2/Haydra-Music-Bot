@@ -176,4 +176,11 @@ STRINGS = {
     'ctl.volume_set': 'Lautstärke steht auf {volume}.',
     'ctl.volume_usage': 'Nutze: /volume zwischen 1 und 200',
     'ctl.seek_unsupported': 'Im Track springen geht mit dieser py-tgcalls-Version nicht.',
+    'ctl.muted': '🔇 Assistent stummgeschaltet.',
+    'ctl.unmuted': '🔊 Ton des Assistenten wieder an.',
+    'ping.result': '🏓 {ms} ms',
+    'active.header': '🎵 Läuft in {count} Chats:',
+    'active.item': '• {chat} — {title}',
+    'active.none': 'Nirgends läuft gerade etwas.',
+    'reload.done': '♻️ {count} Module neu geladen. Fehlgeschlagen: {failed}',
 }

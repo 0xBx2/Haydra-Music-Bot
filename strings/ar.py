@@ -357,4 +357,11 @@ STRINGS: dict[str, str] = {
     "ctl.volume_set": "الصوت بقى {volume}.",
     "ctl.volume_usage": "استخدم: /volume من 1 لـ 200",
     "ctl.seek_unsupported": "التقديم جوه التراك مش مدعوم في نسخة py-tgcalls اللي شغّالة.",
+    'ctl.muted': '🔇 صوت المساعد اتقفل.',
+    'ctl.unmuted': '🔊 صوت المساعد رجع.',
+    'ping.result': '🏓 {ms} مللي ثانية',
+    'active.header': '🎵 شغّالين في {count} شات:',
+    'active.item': '• {chat} — {title}',
+    'active.none': 'مفيش حاجة بتتشغّل في أي شات.',
+    'reload.done': '♻️ اتحمّلوا من جديد: {count}. اللي وقع: {failed}',
 }

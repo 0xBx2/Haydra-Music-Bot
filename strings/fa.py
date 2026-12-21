@@ -176,4 +176,11 @@ STRINGS = {
     'ctl.volume_set': 'صدا حالا {volume} است.',
     'ctl.volume_usage': 'این\u200cطور بنویس: /volume بین ۱ تا ۲۰۰',
     'ctl.seek_unsupported': 'جابه\u200cجایی داخل ترک در این نسخهٔ py-tgcalls پشتیبانی نمی\u200cشود.',
+    'ctl.muted': '🔇 صدای حساب کمکی قطع شد.',
+    'ctl.unmuted': '🔊 صدای حساب کمکی برگشت.',
+    'ping.result': '🏓 {ms} میلی\u200cثانیه',
+    'active.header': '🎵 در {count} چت در حال پخش است:',
+    'active.item': '• {chat} — {title}',
+    'active.none': 'هیچ\u200cجا چیزی پخش نمی\u200cشود.',
+    'reload.done': '♻️ {count} ماژول دوباره بارگذاری شد. ناموفق: {failed}',
 }

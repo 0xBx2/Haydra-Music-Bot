@@ -176,4 +176,11 @@ STRINGS = {
     'ctl.volume_set': 'आवाज़ अब {volume} है।',
     'ctl.volume_usage': 'ऐसे लिखो: /volume 1 से 200 के बीच',
     'ctl.seek_unsupported': 'ट्रैक के अंदर आगे-पीछे करना py-tgcalls के इस वर्ज़न में नहीं है।',
+    'ctl.muted': '🔇 सहायक का साउंड बंद कर दिया।',
+    'ctl.unmuted': '🔊 सहायक का साउंड वापस चालू।',
+    'ping.result': '🏓 {ms} मि.से.',
+    'active.header': '🎵 {count} चैट में चल रहा है:',
+    'active.item': '• {chat} — {title}',
+    'active.none': 'कहीं कुछ नहीं चल रहा।',
+    'reload.done': '♻️ {count} मॉड्यूल फिर लोड हुए। जो नहीं हुए: {failed}',
 }

@@ -77,6 +77,20 @@ class FakeVoice:
     async def is_connected(self, chat_id):
         return chat_id in self.joined
 
+    async def volume(self, chat_id, level):
+        self.volume_level = level
+        return chat_id in self.joined
+
+    async def mute(self, chat_id):
+        return chat_id in self.joined
+
+    async def unmute(self, chat_id):
+        return chat_id in self.joined
+
+    @property
+    def ping(self):
+        return 12
+
     async def pause(self, chat_id):
         return True
 
@@ -308,6 +322,36 @@ async def main() -> int:
     back = Msg("/setlang ar", user_id=1)
     await h["set_lang"](client, back)
     check("الرجوع للعربي", (await store.get_settings(-1001))["language"] == "ar")
+
+    print("\n— أوامر صغيرة —")
+    volume_ok = Msg("/volume 120", user_id=1)
+    await h["volume"](client, volume_ok)
+    check("الصوت اتظبط", volume_ok.sent[-1][0] == ar("ctl.volume_set", volume=120))
+    check("الصوت وصل للفويس", voice.volume_level == 120)
+
+    volume_bad = Msg("/volume 999", user_id=1)
+    await h["volume"](client, volume_bad)
+    check("صوت برة المدى بيترفض", volume_bad.sent[-1][0] == ar("ctl.volume_usage"))
+
+    mute_msg = Msg("/mute", user_id=1)
+    await h["mute"](client, mute_msg)
+    check("الكتم", mute_msg.sent[-1][0] == ar("ctl.muted"))
+
+    unmute_msg = Msg("/unmute", user_id=1)
+    await h["unmute"](client, unmute_msg)
+    check("فك الكتم", unmute_msg.sent[-1][0] == ar("ctl.unmuted"))
+
+    ping_msg = Msg("/ping", user_id=2)
+    await h["ping"](client, ping_msg)
+    check("بينج بيرد بالزمن", "12" in ping_msg.sent[-1][0])
+
+    active_msg = Msg("/active", user_id=1)
+    await h["active"](client, active_msg)
+    check("active بيعرض الشاتات", ar("active.header", count=1) in active_msg.sent[-1][0])
+
+    active_denied = Msg("/active", user_id=2)
+    await h["active"](client, active_denied)
+    check("active للمشرفين بس", active_denied.sent[-1][0] == ar("perm.admins_only"))
 
     print("\n— السودو —")
     add = Msg("/addsudo 12345", user_id=999)

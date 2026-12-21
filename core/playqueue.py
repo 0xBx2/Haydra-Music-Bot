@@ -149,5 +149,8 @@ class Queues:
     def playing(self) -> int:
         return sum(1 for q in self._queues.values() if q.current() is not None)
 
+    def playing_chats(self) -> list[int]:
+        return [chat_id for chat_id, q in self._queues.items() if q.current() is not None]
+
     def known_chats(self) -> int:
         return len(self._queues)

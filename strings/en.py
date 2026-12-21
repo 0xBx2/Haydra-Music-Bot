@@ -350,4 +350,11 @@ STRINGS: dict[str, str] = {
     "ctl.volume_set": "Volume is now {volume}.",
     "ctl.volume_usage": "Use: /volume between 1 and 200",
     "ctl.seek_unsupported": "Seeking inside a track is not supported by the py-tgcalls build in use.",
+    'ctl.muted': '🔇 Assistant muted.',
+    'ctl.unmuted': '🔊 Assistant unmuted.',
+    'ping.result': '🏓 {ms} ms',
+    'active.header': '🎵 Playing in {count} chats:',
+    'active.item': '• {chat} — {title}',
+    'active.none': 'Nothing is playing anywhere.',
+    'reload.done': '♻️ Reloaded {count} modules. Failed: {failed}',
 }

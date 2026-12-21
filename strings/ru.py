@@ -176,4 +176,11 @@ STRINGS = {
     'ctl.volume_set': 'Громкость теперь {volume}.',
     'ctl.volume_usage': 'Используй: /volume от 1 до 200',
     'ctl.seek_unsupported': 'Перемотка внутри трека этой версией py-tgcalls не поддерживается.',
+    'ctl.muted': '🔇 Звук помощника выключен.',
+    'ctl.unmuted': '🔊 Звук помощника включён.',
+    'ping.result': '🏓 {ms} мс',
+    'active.header': '🎵 Играет в {count} чатах:',
+    'active.item': '• {chat} — {title}',
+    'active.none': 'Нигде ничего не играет.',
+    'reload.done': '♻️ Перезагружено модулей: {count}. Не вышло: {failed}',
 }

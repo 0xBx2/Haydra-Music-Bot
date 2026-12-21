@@ -176,4 +176,11 @@ STRINGS = {
     'ctl.volume_set': 'Volume sekarang {volume}.',
     'ctl.volume_usage': 'Pakai: /volume antara 1 sampai 200',
     'ctl.seek_unsupported': 'Loncat ke tengah track nggak didukung versi py-tgcalls ini.',
+    'ctl.muted': '🔇 Suara asisten dibisukan.',
+    'ctl.unmuted': '🔊 Suara asisten dinyalakan lagi.',
+    'ping.result': '🏓 {ms} ms',
+    'active.header': '🎵 Diputar di {count} chat:',
+    'active.item': '• {chat} — {title}',
+    'active.none': 'Nggak ada yang diputar di mana pun.',
+    'reload.done': '♻️ {count} modul dimuat ulang. Gagal: {failed}',
 }
