@@ -82,25 +82,33 @@ class Player:
         بيرجّع المكان: 1 يعني بدأ دلوقتي، وأكبر من 1 يعني مستني دوره،
         و0 يعني التراك ده موجود في الطابور خلاص ومضفناهوش تاني.
         """
-        queue = self.queue(chat_id)
-        if queue.position_of(track) is not None:
-            return 0
-        position = queue.add(track)
-        if queue.current() is None or not await self._voice.is_connected(chat_id):
-            await self.start_next(chat_id)
-        return position
+        # القفل هنا مش تزيّد: من غيره اتنين /play في نفس اللحظة على طابور
+        # فاضي كانوا ممكن يعدّوا الاتنين من -1 لـ 0، فيتراك يتشغّل والتاني
+        # يتخطى من غير ما حد يشوفه.
+        async with self._lock(chat_id):
+            queue = self.queue(chat_id)
+            if queue.position_of(track) is not None:
+                return 0
+            position = queue.add(track)
+            if queue.current() is None or not await self._voice.is_connected(chat_id):
+                await self._start_next_locked(chat_id)
+            return position
 
     async def start_next(self, chat_id: int) -> None:
         """شغّل اللي المفروض يتشغّل دلوقتي (من غير ما تقدّم الطابور)."""
         async with self._lock(chat_id):
-            queue = self.queue(chat_id)
-            track = queue.current()
-            if track is None:
-                # أول تراك: نقدّم من -1 لـ 0
-                track = queue.advance(finished=False)
-            if track is None:
-                return
-            await self._play(chat_id, track)
+            await self._start_next_locked(chat_id)
+
+    async def _start_next_locked(self, chat_id: int) -> None:
+        """نفس start_next، بس اللي بينادي ماسك القفل خلاص."""
+        queue = self.queue(chat_id)
+        track = queue.current()
+        if track is None:
+            # أول تراك: نقدّم من -1 لـ 0
+            track = queue.advance(finished=False)
+        if track is None:
+            return
+        await self._play(chat_id, track)
 
     async def _play(self, chat_id: int, track: Track) -> None:
         strings = await self.strings(chat_id)

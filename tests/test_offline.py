@@ -490,6 +490,19 @@ async def test_dedup_and_limits(tmp: pathlib.Path) -> None:
     check("أول إضافة", await player.enqueue(-77, track) == 1)
     check("تاني إضافة بترجّع 0", await player.enqueue(-77, track) == 0)
     check("ومابيتضافش تاني", player.queue(-77).total() == 1, str(player.queue(-77).total()))
+    # اتنين /play في نفس اللحظة على طابور فاضي: محدش يتخطى
+    chat = -88
+    await store.update_settings(chat, max_duration_min=15)
+    first = Track(title="race-a", target="/tmp/race-a.m4a", source="file")
+    second = Track(title="race-b", target="/tmp/race-b.m4a", source="file")
+    places = await asyncio.gather(player.enqueue(chat, first), player.enqueue(chat, second))
+    check("التراكين دخلوا الطابور", player.queue(chat).total() == 2,
+          str(player.queue(chat).total()))
+    check("الأول هو اللي اشتغل", player.queue(chat).current() is first)
+    check("والمراكز 1 و2", sorted(places) == [1, 2], str(places))
+    check("ومحصلش تشغيل مكرر", voice.played.count((chat, "/tmp/race-a.m4a")) == 1,
+          str(voice.played))
+
     check("رسالة التكرار بتحط اسم التراك في العشر لغات",
           all("X1" in i18n.for_lang(code)("play.already", title="X1") for code in i18n.codes()))
 
