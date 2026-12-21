@@ -58,6 +58,7 @@ def track_to_doc(track: Track) -> dict[str, Any]:
         "source": track.source,
         "duration": track.duration,
         "webpage": track.webpage,
+        "artwork": track.artwork,
     }
 
 
@@ -68,6 +69,7 @@ def track_from_doc(doc: dict[str, Any]) -> Track:
         source=doc.get("source", "url"),
         duration=int(doc.get("duration") or 0),
         webpage=doc.get("webpage", ""),
+        artwork=doc.get("artwork", ""),
     )
 
 

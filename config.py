@@ -78,7 +78,7 @@ class Config:
     max_track_seconds: int = 15 * 60
     telegram_max_mb: int = 60
     thumb_font: str = ""
-    card_style: str = "classic"
+    card_style: str = "cover"
     avatar_path: Path = field(default_factory=lambda: BASE_DIR / "assets" / "avatar.jpg")
     yt_cookies: Path = field(default_factory=lambda: BASE_DIR / "cookies.txt")
     mongodb_uri: str | None = None
@@ -107,7 +107,7 @@ def load() -> Config:
         max_track_seconds=int(os.getenv("MAX_TRACK_MINUTES", "15").strip()) * 60,
         telegram_max_mb=int(os.getenv("TELEGRAM_MAX_MB", "60").strip()),
         thumb_font=os.getenv("THUMB_FONT", "").strip(),
-        card_style=os.getenv("CARD_STYLE", "classic").strip() or "classic",
+        card_style=os.getenv("CARD_STYLE", "cover").strip() or "cover",
         avatar_path=_path("AVATAR_PATH", "assets/avatar.jpg"),
         yt_cookies=_path("YT_COOKIES", "cookies.txt"),
         mongodb_uri=os.getenv("MONGODB_URI", "").strip() or None,

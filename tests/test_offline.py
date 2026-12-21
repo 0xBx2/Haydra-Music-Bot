@@ -318,23 +318,42 @@ async def test_cards(tmp: pathlib.Path) -> None:
 
     track_one = Track(title="Amr Diab - Tamally Maak", target="x", source="soundcloud",
                       duration=234, requester_name="حمزة")
-    paths = await cards.preview(track_one, tmp / "cards", "ar", 7)
-    check("خمس ستايلات", len(paths) == 5, f"طلع {list(paths)}")
-    check("كل ستايل ملف موجود", all(p.exists() and p.stat().st_size > 3000 for p in paths.values()))
+    paths = await cards.preview(track_one, tmp / "cards", "ar", 7, 95)
+    check("تلات اتجاهات", set(paths) == {"cover", "split", "hero"}, f"طلع {list(paths)}")
+    check("كل اتجاه ملف موجود", all(p.exists() and p.stat().st_size > 3000 for p in paths.values()))
 
-    first = await cards.get(track_one, "ar", 7)
-    second = await cards.get(track_one, "ar", 7)
+    first = await cards.get(track_one, "ar", 7, 95)
+    second = await cards.get(track_one, "ar", 7, 95)
     check("الكاش بيرجّع نفس الملف", first == second and first.exists())
 
-    english = await cards.get(track_one, "en", 7)
+    other_time = await cards.get(track_one, "ar", 7, 140)
+    check("الوقت جزء من الكاش (شريط التقدّم بيتحرك)", other_time != first)
+
+    english = await cards.get(track_one, "en", 7, 95)
     check("اللغة جزء من الكاش", english != first)
 
     long_title = Track(title="تراك عربي طويل جداً عشان نشوف اللف والتقطيع في الصورة " * 2,
                        target="x", source="radio", duration=3600, requester_name="Hamza Ahmed")
-    for style in ("classic", "split", "centered", "wave", "bold"):
+    for style in ("cover", "split", "hero"):
         cards.style = style
-        path = await cards.get(long_title, "en", 3)
+        path = await cards.get(long_title, "en", 3, 30)
         check(f"ستايل {style} بيرسم عنوان طويل", path is not None and path.exists())
+
+    # من غير غلاف: لازم يرسم عادي (mono) مش يقف
+    no_art = Track(title="Lofi Beat", target="x", source="radio", duration=120,
+                   requester_name="Hamza")
+    for style in ("cover", "split", "hero"):
+        cards.style = style
+        path = await cards.get(no_art, "ar", 1, 0)
+        check(f"من غير غلاف: {style} بيرسم بديل", path is not None and path.exists())
+
+    # الغلاف بيدخل الكارت فعلًا: لينك غلاف مش راضي ينزّل مش بيكسر حاجة
+    broken = Track(title="Amr Diab - Tamally Maak", target="x", duration=234,
+                   artwork="https://example.invalid/cover.jpg")
+    cards.style = "cover"
+    path = await cards.get(broken, "ar", 2, 10)
+    check("غلاف مش راضي ينزّل: بيرسم من غيره", path is not None and path.exists())
+    check("الكاش بيفرّق بين تراك بغلاف وتراك من غيره", path != first)
 
 
 # ---------- 5) مصادر ----------

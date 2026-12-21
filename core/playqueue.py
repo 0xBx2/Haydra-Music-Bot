@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import random
+import time
 from dataclasses import dataclass, field
 
 from core.sources import Track
@@ -23,6 +24,9 @@ class ChatQueue:
     loop: str = "off"  # off | one | all
     paused: bool = False
     voters: set[int] = field(default_factory=set)
+    # توقيت التشغيل، عشان شريط التقدّم في الكارت
+    started_at: float = 0.0  # time.monotonic لما التراك بدأ
+    paused_at: float = 0.0  # وقت الإيقاف المؤقت، 0 لو مش موقوف
 
     # ---------- إضافة ----------
 
@@ -47,6 +51,32 @@ class ChatQueue:
 
     def total(self) -> int:
         return len(self.tracks)
+
+    # ---------- التوقيت ----------
+
+    def mark_started(self) -> None:
+        self.started_at = time.monotonic()
+        self.paused_at = 0.0
+
+    def mark_paused(self) -> None:
+        if self.started_at and not self.paused_at:
+            self.paused_at = time.monotonic()
+
+    def mark_resumed(self) -> None:
+        if self.started_at and self.paused_at:
+            self.started_at += time.monotonic() - self.paused_at
+            self.paused_at = 0.0
+
+    def mark_stopped(self) -> None:
+        self.started_at = 0.0
+        self.paused_at = 0.0
+
+    def elapsed(self) -> int:
+        """الثواني اللي فاتت من التراك الحالي."""
+        if not self.started_at:
+            return 0
+        end = self.paused_at or time.monotonic()
+        return max(0, int(end - self.started_at))
 
     # ---------- الحركة ----------
 
@@ -85,6 +115,7 @@ class ChatQueue:
         self.index = -1
         self.voters.clear()
         self.paused = False
+        self.mark_stopped()
         return removed
 
     def shuffle(self) -> None:

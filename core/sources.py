@@ -21,8 +21,11 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import subprocess
+import urllib.parse
+import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlparse
@@ -51,6 +54,7 @@ class Track:
     source: str = "url"  # soundcloud | radio | url | file | telegram
     duration: int = 0  # ثواني، 0 لو مش معروف
     webpage: str = ""  # صفحة التراك، عشان البلاي ليست تقدر ترجّعه بعدين
+    artwork: str = ""  # لينك غلاف الأغنية، بيتنزّل وقت رسم الكارت
     requester_id: int = 0
     requester_name: str = ""
 
@@ -202,6 +206,25 @@ def _probe(url: str) -> dict:
     return info
 
 
+def _oembed_artwork(page_url: str) -> str:
+    """غلاف الأغنية من oEmbed، لو yt-dlp مجابش صورة.
+
+    ده endpoint عام من ساوند كلاود، بيرجّع صورة 500×500 من غير أي مفتاح.
+    """
+    if not page_url:
+        return ""
+    api = "https://soundcloud.com/oembed?" + urllib.parse.urlencode(
+        {"format": "json", "url": page_url}
+    )
+    try:
+        request = urllib.request.Request(api, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(request, timeout=12) as response:
+            data = json.loads(response.read())
+        return data.get("thumbnail_url") or ""
+    except Exception:
+        return ""
+
+
 def _fetch(info: dict, download_dir: Path) -> Track:
     """بلوكينج: نزّل أحسن صوت لحاجة عدّت الفحوصات."""
     url = info.get("webpage_url") or info.get("url")
@@ -217,13 +240,18 @@ def _fetch(info: dict, download_dir: Path) -> Track:
     if not path.exists():
         raise SourceError("src.download_missing")
 
-    page = done.get("webpage_url") or url
+    webpage = done.get("webpage_url") or url
+    artwork = done.get("thumbnail") or ""
+    if not artwork:
+        artwork = _oembed_artwork(webpage)
+
     return Track(
         title=done.get("title") or path.stem,
         target=str(path),
-        source="youtube" if _is_youtube(page) else "soundcloud",
+        source="youtube" if _is_youtube(webpage) else "soundcloud",
         duration=int(done.get("duration") or 0),
-        webpage=done.get("webpage_url") or url,
+        webpage=webpage,
+        artwork=artwork,
     )
 
 

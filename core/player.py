@@ -107,7 +107,9 @@ class Player:
             await self._say(chat_id, strings(exc.key, **exc.params))
             return
 
-        self.queue(chat_id).paused = False
+        queue = self.queue(chat_id)
+        queue.paused = False
+        queue.mark_started()
         played = await self._store.bump_plays(chat_id, track.title)
         log.info("playing %r in %s (#%s)", track.title, chat_id, played)
         await self._announce(chat_id, track, played, strings)
@@ -157,7 +159,8 @@ class Player:
         if played > 1:
             caption += "\n" + strings("np.track_number", number=played)
 
-        image = await self._thumbs.get(track, strings.code, played)
+        elapsed = self.queue(chat_id).elapsed()
+        image = await self._thumbs.get(track, strings.code, played, elapsed)
         try:
             if image is not None:
                 await self._bot.send_photo(chat_id, photo=str(image), caption=caption)
@@ -193,7 +196,9 @@ class Player:
     async def _finish(self, chat_id: int) -> None:
         """الطابور خلص: اطلع من الكول وبلّغ."""
         await self._voice.leave(chat_id)
-        self.queue(chat_id).paused = False
+        queue = self.queue(chat_id)
+        queue.paused = False
+        queue.mark_stopped()
         strings = await self.strings(chat_id)
         await self._say(chat_id, strings("queue.ended"))
 
@@ -202,13 +207,17 @@ class Player:
     async def pause(self, chat_id: int) -> bool:
         if not await self._voice.pause(chat_id):
             return False
-        self.queue(chat_id).paused = True
+        queue = self.queue(chat_id)
+        queue.paused = True
+        queue.mark_paused()
         return True
 
     async def resume(self, chat_id: int) -> bool:
         if not await self._voice.resume(chat_id):
             return False
-        self.queue(chat_id).paused = False
+        queue = self.queue(chat_id)
+        queue.paused = False
+        queue.mark_resumed()
         return True
 
     async def stop(self, chat_id: int) -> bool:
