@@ -1,0 +1,298 @@
+"""اختبارات الهاندلرز نفسها، من غير تليجرام.
+
+بنعمل رسالة مزيفة وندوس على الهاندلر المسجل بالاسم، ونتفرج على الرد.
+
+شغّلها: python tests_handlers.py
+"""
+
+from __future__ import annotations
+
+import asyncio
+import pathlib
+import sys
+import types
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+
+from pyrogram import Client, enums
+
+import sources
+import texts
+from config import Config
+from context import Ctx
+from handlers import register_all
+from permissions import Permissions
+from player import Player
+from sources import Candidate, Track
+from storage import Storage
+from thumbs import Thumbnails
+
+PASS, FAIL = "✅", "❌"
+failures = []
+
+
+def check(name: str, condition: bool, extra: str = "") -> None:
+    print(f"{PASS if condition else FAIL} {name}{(' — ' + extra) if extra and not condition else ''}")
+    if not condition:
+        failures.append(name)
+
+
+class FakeBot:
+    def __init__(self) -> None:
+        self.messages = []
+        self.photos = []
+
+    async def send_message(self, chat_id, text, **kwargs):
+        self.messages.append(text)
+
+    async def send_photo(self, chat_id, photo=None, caption=None, **kwargs):
+        self.photos.append(caption)
+
+    async def get_chat_member(self, chat_id, user_id):
+        status = (
+            enums.ChatMemberStatus.ADMINISTRATOR
+            if user_id == 1
+            else enums.ChatMemberStatus.MEMBER
+        )
+        return types.SimpleNamespace(status=status)
+
+
+class FakeVoice:
+    def __init__(self) -> None:
+        self.played = []
+        self.joined = set()
+        self.left = []
+
+    async def play(self, chat_id, target):
+        self.played.append(target)
+        self.joined.add(chat_id)
+
+    async def leave(self, chat_id):
+        self.joined.discard(chat_id)
+        self.left.append(chat_id)
+        return True
+
+    async def is_connected(self, chat_id):
+        return chat_id in self.joined
+
+    async def pause(self, chat_id):
+        return True
+
+    async def resume(self, chat_id):
+        return True
+
+    async def participant_count(self, chat_id):
+        return 3
+
+
+class Reply:
+    """اللي بيرجع من reply_text / edit_text."""
+
+    def __init__(self, sink: list) -> None:
+        self.sink = sink
+
+    async def edit_text(self, text, reply_markup=None, **kwargs):
+        self.sink.append((text, reply_markup))
+        return self
+
+    async def reply_text(self, text, reply_markup=None, **kwargs):
+        self.sink.append((text, reply_markup))
+        return self
+
+
+class Msg:
+    def __init__(self, command: str, user_id: int = 2, chat_id: int = -1001, reply_to=None):
+        self.command = command.split()
+        self.text = command
+        self.chat = types.SimpleNamespace(id=chat_id)
+        self.from_user = types.SimpleNamespace(id=user_id, first_name="حمزة")
+        self.reply_to_message = reply_to
+        self.sent: list = []
+        self.id = 1
+
+    async def reply_text(self, text, reply_markup=None, **kwargs):
+        self.sent.append((text, reply_markup))
+        return Reply(self.sent)
+
+    async def edit_text(self, text, reply_markup=None, **kwargs):
+        self.sent.append((text, reply_markup))
+        return Reply(self.sent)
+
+    async def download(self, file_name=None):
+        return "/tmp/haydra-tests/downloads/fake.mp3"
+
+
+class Callback:
+    def __init__(self, data: str, user_id: int = 2, chat_id: int = -1001):
+        self.data = data
+        self.from_user = types.SimpleNamespace(id=user_id, first_name="حمزة")
+        self.message = Msg("/x", user_id=user_id, chat_id=chat_id)
+        self.answered: list = []
+
+    async def answer(self, text=None, show_alert=False):
+        self.answered.append(text)
+
+
+def make_ctx(tmp: pathlib.Path):
+    cfg = Config(api_id=1, api_hash="x", bot_token="1:x", session_string="x", owner_id=999,
+                 download_dir=tmp / "downloads", cache_dir=tmp / "cache",
+                 max_track_seconds=900, telegram_max_mb=60, mongodb_uri=None)
+    client = Client("bot", api_id=1, api_hash="x", bot_token="1:x")
+    assistant = Client("assistant", api_id=1, api_hash="x", in_memory=True)
+    store = Storage(None)
+    bot, voice = FakeBot(), FakeVoice()
+    thumbs = Thumbnails(cfg.cache_dir)
+    player = Player(bot, voice, store, thumbs, cfg)  # type: ignore[arg-type]
+    perms = Permissions(bot, store, cfg.owner_id, cfg.sudo_ids)  # type: ignore[arg-type]
+
+    ctx = Ctx(bot=client, assistant=assistant, config=cfg, store=store, voice=voice,
+              player=player, perms=perms, thumbs=thumbs)  # type: ignore[arg-type]
+    register_all(ctx)
+
+    handlers = {h.callback.__name__: h.callback
+                for group in client.dispatcher.groups.values() for h in group}
+    return ctx, handlers, bot, voice, store, client
+
+
+async def main() -> int:
+    tmp = pathlib.Path("/tmp/haydra-handlers")
+    tmp.mkdir(parents=True, exist_ok=True)
+    ctx, h, bot, voice, store, client = make_ctx(tmp)
+
+    # سيرش مزيّف: من غير نت
+    def fake_search(query, limit=5):
+        return [Candidate(title=f"{query} 1", url="sc:1"), Candidate(title=f"{query} 2", url="sc:2")]
+
+    def fake_resolve(candidate, limit, download_dir):
+        target = pathlib.Path("/tmp/haydra-handlers/downloads/x.m4a")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(b"fake audio")
+        return Track(title=candidate.title, target=str(target),
+                     source="soundcloud", duration=180, webpage="sc:1")
+
+    sources.search = fake_search
+    sources.resolve_candidate = fake_resolve
+
+    print("\n— /play بالاسم —")
+    msg = Msg("/play amr diab", user_id=2)
+    await h["play"](client, msg)
+    picker = [t for t, _ in msg.sent if t == texts.PICK_ONE]
+    check("طلع اختيارات", bool(picker))
+    keyboard = [m for t, m in msg.sent if t == texts.PICK_ONE][0]
+    check("فيه كيبورد بـ 2 أزرار", keyboard is not None and len(keyboard.inline_keyboard) == 2)
+    key = keyboard.inline_keyboard[0][0].callback_data.split(":")[1]
+    check("الاختيار اتخزن", key in ctx.pending)
+
+    print("\n— اختيار نتيجة —")
+    callback = Callback(f"pick:{key}:1", user_id=2)
+    await h["pick"](client, callback)
+    check("اتشغّل التراك المختار", voice.played and voice.played[-1].endswith("x.m4a"))
+    check("الاختيار اتشال بعد الاستخدام", key not in ctx.pending)
+    check("رسالة التأكيد", any("✅" in t for t, _ in callback.message.sent))
+
+    print("\n— اختيار قديم —")
+    stale = Callback("pick:deadbeef:0")
+    await h["pick"](client, stale)
+    check("بيقول إنه قديم", texts.PICK_GONE in stale.answered)
+
+    print("\n— /queue و /np —")
+    queue_msg = Msg("/queue", user_id=2)
+    await h["show_queue"](client, queue_msg)
+    check("الطابور فيه عنوان", any(texts.QUEUE_HEADER.split("(")[0].strip() in t
+                                  for t, _ in queue_msg.sent))
+
+    np_msg = Msg("/np", user_id=2)
+    await h["now_playing"](client, np_msg)
+    check("كارت الآن", len(bot.photos) + len(bot.messages) >= 1)
+
+    print("\n— الصلاحيات في الأوامر —")
+    skip_member = Msg("/skip", user_id=2)
+    await h["skip"](client, skip_member)
+    check("عضو عادي مايتخطاش", skip_member.sent and skip_member.sent[-1][0] == texts.ADMINS_ONLY)
+
+    skip_admin = Msg("/skip", user_id=1)
+    await h["skip"](client, skip_admin)
+    check("المشرف بيتخطى", skip_admin.sent and skip_admin.sent[-1][0] != texts.ADMINS_ONLY)
+
+    print("\n— التكرار والإعدادات —")
+    loop_msg = Msg("/loop one", user_id=1)
+    await h["loop"](client, loop_msg)
+    check("التكرار اتظبط", ctx.player.queue(-1001).loop == "one")
+
+    bad_loop = Msg("/loop sometimes", user_id=1)
+    await h["loop"](client, bad_loop)
+    check("تكرار غلط بيترفض", bad_loop.sent[-1][0] == texts.LOOP_USAGE)
+
+    setmax = Msg("/setmax 30", user_id=1)
+    await h["set_max"](client, setmax)
+    settings = await store.get_settings(-1001)
+    check("أقصى مدة اتظبطت", settings["max_duration_min"] == 30)
+
+    bad_setmax = Msg("/setmax 999", user_id=1)
+    await h["set_max"](client, bad_setmax)
+    check("قيمة برة المدى بتترفض", bad_setmax.sent[-1][0] == texts.SET_MAX_USAGE)
+
+    setvote = Msg("/setvote 80", user_id=1)
+    await h["set_vote"](client, setvote)
+    check("نسبة التصويت", (await store.get_settings(-1001))["vote_percent"] == 80)
+
+    vote_off = Msg("/setvote off", user_id=1)
+    await h["set_vote"](client, vote_off)
+    check("قفل التصويت", (await store.get_settings(-1001))["vote_skip"] is False)
+
+    print("\n— التصويت —")
+    vs = Msg("/voteskip", user_id=2)
+    await h["voteskip"](client, vs)
+    check("التصويت مقفول", vs.sent[-1][0] == texts.VOTE_DISABLED)
+
+    await store.update_settings(-1001, vote_skip=True)
+    await ctx.player.enqueue(-1001, Track(title="v", target=str(tmp / "v.m4a"), source="file"))
+    vs2 = Msg("/voteskip", user_id=2)
+    await h["voteskip"](client, vs2)
+    check("التصويت اتسجل", "🙋" in vs2.sent[-1][0], vs2.sent[-1][0])
+
+    print("\n— البلاي ليست —")
+    save = Msg("/saveplaylist روقان", user_id=1)
+    await h["save"](client, save)
+    check("الحفظ", "روقان" in save.sent[-1][0], save.sent[-1][0])
+
+    listed = Msg("/playlists", user_id=2)
+    await h["list_playlists"](client, listed)
+    check("القائمة", "روقان" in listed.sent[-1][0])
+
+    load = Msg("/loadplaylist روقان", user_id=1)
+    await h["load"](client, load)
+    check("التحميل", "روقان" in load.sent[-1][0])
+
+    missing = Msg("/loadplaylist مش_موجودة", user_id=1)
+    await h["load"](client, missing)
+    check("بلاي ليست مش موجودة", missing.sent[-1][0] == texts.PLAYLIST_NOT_FOUND.format(name="مش_موجودة"))
+
+    delete = Msg("/delplaylist روقان", user_id=1)
+    await h["delete"](client, delete)
+    check("المسح", delete.sent[-1][0] == texts.PLAYLIST_DELETED.format(name="روقان"))
+
+    print("\n— السودو —")
+    add = Msg("/addsudo 12345", user_id=999)
+    await h["add_sudo"](client, add)
+    check("إضافة سودو", 12345 in await store.list_sudo())
+
+    not_owner = Msg("/addsudo 555", user_id=2)
+    await h["add_sudo"](client, not_owner)
+    check("غير المالك مايضيفش", not_owner.sent[-1][0] == texts.OWNER_ONLY)
+
+    stats = Msg("/stats", user_id=999)
+    await h["stats"](client, stats)
+    check("الإحصائيات", "📊" in stats.sent[-1][0])
+
+    print("\n— الخاص —")
+    private = Msg("/play test", user_id=2, chat_id=5)
+    await h["play_private"](client, private)
+    check("الخاص بيترفض", private.sent[-1][0] == texts.PRIVATE_ONLY_GROUP)
+
+    print("\n" + ("كل اختبارات الهاندلرز نجحت ✅" if not failures else f"فشل: {failures} ❌"))
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(asyncio.run(main()))

@@ -1,0 +1,92 @@
+"""Settings, read once from .env.
+
+Nothing in this file talks to Telegram. If something is missing it stops
+right away with a message that says what to put in .env, instead of failing
+later inside a handler where the error is hard to read.
+"""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+load_dotenv()
+
+BASE_DIR = Path(__file__).resolve().parent
+
+
+class ConfigError(RuntimeError):
+    """A setting is missing or malformed."""
+
+
+def _text(name: str) -> str:
+    value = os.getenv(name, "").strip()
+    if not value:
+        raise ConfigError(f"{name} is empty. Copy .env.example to .env and fill it in.")
+    return value
+
+
+def _optional_int(name: str) -> int | None:
+    raw = os.getenv(name, "").strip()
+    return int(raw) if raw else None
+
+
+def _id_list(name: str) -> list[int]:
+    """A space- or comma-separated list of numeric ids, e.g. SUDO_USERS."""
+    raw = os.getenv(name, "").replace(",", " ").split()
+    ids = []
+    for piece in raw:
+        try:
+            ids.append(int(piece))
+        except ValueError:
+            raise ConfigError(f"{name} must contain numbers only, got {piece!r}.")
+    return ids
+
+
+def _dir(name: str, default: str) -> Path:
+    path = Path(os.getenv(name, default).strip())
+    if not path.is_absolute():
+        path = BASE_DIR / path
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+@dataclass(frozen=True)
+class Config:
+    api_id: int
+    api_hash: str
+    bot_token: str
+    session_string: str
+    owner_id: int | None
+    sudo_ids: list[int] = field(default_factory=list)
+    download_dir: Path = BASE_DIR / "downloads"
+    cache_dir: Path = BASE_DIR / "cache"
+    max_track_seconds: int = 15 * 60
+    telegram_max_mb: int = 60
+    thumb_font: str = ""
+    mongodb_uri: str | None = None
+
+
+def load() -> Config:
+    try:
+        api_id = int(_text("API_ID"))
+    except ValueError as exc:
+        raise ConfigError("API_ID must be a number (copy it from my.telegram.org).") from exc
+
+    return Config(
+        api_id=api_id,
+        api_hash=_text("API_HASH"),
+        bot_token=_text("BOT_TOKEN"),
+        session_string=_text("SESSION_STRING"),
+        owner_id=_optional_int("OWNER_ID"),
+        sudo_ids=_id_list("SUDO_USERS"),
+        download_dir=_dir("DOWNLOAD_DIR", "downloads"),
+        cache_dir=_dir("CACHE_DIR", "cache"),
+        max_track_seconds=int(os.getenv("MAX_TRACK_MINUTES", "15").strip()) * 60,
+        telegram_max_mb=int(os.getenv("TELEGRAM_MAX_MB", "60").strip()),
+        thumb_font=os.getenv("THUMB_FONT", "").strip(),
+        mongodb_uri=os.getenv("MONGODB_URI", "").strip() or None,
+    )

@@ -1,0 +1,318 @@
+"""اختبارات offline للطبقات اللي مش محتاجة تليجرام ولا فويس شات حقيقي.
+
+شغّلها: python tests_offline.py
+"""
+
+from __future__ import annotations
+
+import asyncio
+import pathlib
+import sys
+import types
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+
+from pyrogram import Client, enums
+
+import sources
+import storage
+import texts
+from calls import VoiceChat
+from config import Config
+from context import Ctx
+from handlers import register_all
+from permissions import Permissions
+from player import Player
+from playqueue import ChatQueue
+from sources import Candidate, Track
+from storage import Storage
+from thumbs import Thumbnails
+
+PASS, FAIL = "✅", "❌"
+failures = []
+
+
+def check(name: str, condition: bool, extra: str = "") -> None:
+    print(f"{PASS if condition else FAIL} {name}{(' — ' + extra) if extra and not condition else ''}")
+    if not condition:
+        failures.append(name)
+
+
+# ---------- بدائل بسيطة ----------
+
+
+class FakeBot:
+    def __init__(self) -> None:
+        self.messages: list[tuple[int, str]] = []
+        self.photos: list[tuple[int, str]] = []
+
+    async def send_message(self, chat_id, text, **kwargs):
+        self.messages.append((chat_id, text))
+
+    async def send_photo(self, chat_id, photo=None, caption=None, **kwargs):
+        self.photos.append((chat_id, caption))
+
+    async def get_chat_member(self, chat_id, user_id):
+        status = (
+            enums.ChatMemberStatus.ADMINISTRATOR
+            if user_id == 1
+            else enums.ChatMemberStatus.MEMBER
+        )
+        return types.SimpleNamespace(status=status)
+
+
+class FakeVoice:
+    def __init__(self) -> None:
+        self.played: list[tuple[int, str]] = []
+        self.joined: set[int] = set()
+        self.left: list[int] = []
+        self.listeners = 3
+
+    async def play(self, chat_id, target):
+        self.played.append((chat_id, target))
+        self.joined.add(chat_id)
+
+    async def leave(self, chat_id):
+        self.joined.discard(chat_id)
+        self.left.append(chat_id)
+        return True
+
+    async def is_connected(self, chat_id):
+        return chat_id in self.joined
+
+    async def pause(self, chat_id):
+        return chat_id in self.joined
+
+    async def resume(self, chat_id):
+        return chat_id in self.joined
+
+    async def participant_count(self, chat_id):
+        return self.listeners
+
+
+def make_config(tmp: pathlib.Path) -> Config:
+    return Config(
+        api_id=1,
+        api_hash="x",
+        bot_token="1:x",
+        session_string="x",
+        owner_id=999,
+        download_dir=tmp / "downloads",
+        cache_dir=tmp / "cache",
+        max_track_seconds=900,
+        telegram_max_mb=60,
+        mongodb_uri=None,
+    )
+
+
+def track(name: str) -> Track:
+    return Track(title=name, target=f"/tmp/{name}.m4a", source="file", duration=200,
+                 requester_id=5, requester_name="حمزة")
+
+
+# ---------- 1) الطابور ----------
+
+
+def test_queue() -> None:
+    print("\n— الطابور —")
+    q = ChatQueue()
+    check("طابور فاضي", q.is_empty() and q.current() is None)
+
+    q.add(track("a"))
+    q.add(track("b"))
+    check("الإضافة بترجّع المكان", q.add(track("c")) == 3)
+    check("البداية من غير تشغيل", q.current() is None)
+
+    check("أول advance", q.advance(finished=False).title == "a")
+    check("اللي بعده", q.advance(finished=False).title == "b")
+    check("آخر واحد", q.advance(finished=False).title == "c")
+    check("بعد الآخر = None", q.advance(finished=False) is None)
+
+    # loop one
+    q2 = ChatQueue()
+    q2.add(track("x"))
+    q2.add(track("y"))
+    q2.advance(finished=False)
+    q2.loop = "one"
+    check("loop one + خلص = نفس التراك", q2.advance(finished=True).title == "x")
+    check("loop one + تخطي = اللي بعده", q2.advance(finished=False).title == "y")
+
+    # loop all
+    q3 = ChatQueue()
+    q3.add(track("1"))
+    q3.add(track("2"))
+    q3.loop = "all"
+    q3.advance(finished=False)
+    q3.advance(finished=False)
+    check("loop all بيرجع للأول", q3.advance(finished=True).title == "1")
+
+    # clear / shuffle
+    q4 = ChatQueue()
+    for name in "abcd":
+        q4.add(track(name))
+    q4.advance(finished=False)
+    before = q4.tracks[0]
+    q4.shuffle()
+    check("الخلط مابيلمسش اللي شغال", q4.tracks[0] is before)
+    check("الخلط بيرجّع نفس العدد", q4.total() == 4)
+    check("التفريغ بيرجّع العدد", q4.clear() == 4 and q4.is_empty())
+
+
+# ---------- 2) التخزين ----------
+
+
+async def test_storage(tmp: pathlib.Path) -> Storage:
+    print("\n— التخزين (ذاكرة) —")
+    store = Storage(None)
+    check("الاتصال بيرجع False من غير لينك", await store.connect() is False)
+    check("الباك-إند", store.backend() == "الذاكرة")
+
+    settings = await store.get_settings(-100)
+    check("الإعدادات الافتراضية", settings["max_duration_min"] == 15 and settings["vote_percent"] == 60)
+
+    await store.update_settings(-100, vote_percent=75)
+    settings = await store.get_settings(-100)
+    check("التحديث بيحفظ", settings["vote_percent"] == 75)
+    check("التحديث مابيمسحش الباقي", settings["max_duration_min"] == 15)
+
+    await store.bump_plays(-100, "أغنية")
+    await store.bump_plays(-100, "أغنية")
+    chat = await store.get_chat(-100)
+    check("عدّاد التشغيل", chat["plays"] == 2)
+
+    await store.add_sudo(42, "Ali")
+    check("سودو", 42 in await store.list_sudo())
+    check("شيل السودو", await store.remove_sudo(42) is True)
+    check("شيل اللي مش موجود", await store.remove_sudo(42) is False)
+
+    await store.save_playlist(-100, "روقان", [track("a"), track("b")])
+    loaded = await store.get_playlist(-100, "روقان")
+    check("البلاي ليست رجعت", loaded is not None and len(loaded) == 2)
+    check("الاسم مش حساس للحالة", await store.get_playlist(-100, "روقان") is not None)
+    check("قائمة البلاي ليستات", (await store.list_playlists(-100))[0][1] == 2)
+    check("مسح بلاي ليست", await store.delete_playlist(-100, "روقان") is True)
+    check("مسح تاني = False", await store.delete_playlist(-100, "روقان") is False)
+
+    counts = await store.counts()
+    check("عدّادات", counts["chats"] == 1 and counts["sudoers"] == 0)
+    return store
+
+
+# ---------- 3) المشغّل ----------
+
+
+async def test_player(tmp: pathlib.Path, store: Storage) -> None:
+    print("\n— المشغّل —")
+    cfg = make_config(tmp)
+    bot, voice = FakeBot(), FakeVoice()
+    thumbs = Thumbnails(cfg.cache_dir)
+    player = Player(bot, voice, store, thumbs, cfg)  # type: ignore[arg-type]
+    chat = -1001
+
+    position = await player.enqueue(chat, track("one"))
+    check("أول تراك بيبدأ فوراً", position == 1 and voice.played[0][1].endswith("one.m4a"))
+    check("الكارت اتبعت", len(bot.photos) == 1 or len(bot.messages) == 1)
+
+    position = await player.enqueue(chat, track("two"))
+    check("التاني بيستنى", position == 2 and len(voice.played) == 1)
+
+    await player.on_finished(chat)
+    check("النهاية بتشغّل اللي بعده", voice.played[-1][1].endswith("two.m4a"))
+
+    await player.on_finished(chat)
+    check("النهاية بتطلع من الكول", chat in voice.left)
+    check("رسالة انتهاء الطابور", any(texts.QUEUE_ENDED == m[1] for m in bot.messages))
+
+    # تخطي
+    await player.enqueue(chat, track("three"))
+    await player.enqueue(chat, track("four"))
+    check("التخطي شغّل التالي", await player.skip(chat) is True and voice.played[-1][1].endswith("four.m4a"))
+
+    # تصويت: 3 في الكول -> 2 مستمعين -> 60% = 2 أصوات
+    await player.enqueue(chat, track("five"))
+    first = await player.vote_skip(chat, 11)
+    check("أول صوت", first.status == "added" and first.needed == 2, f"{first}")
+    twice = await player.vote_skip(chat, 11)
+    check("نفس الشخص مايتحسبش مرتين", twice.status == "already")
+    second = await player.vote_skip(chat, 12)
+    check("التاني بيوصّل للنسبة", second.status == "passed", f"{second}")
+
+    await store.update_settings(chat, vote_skip=False)
+    disabled = await player.vote_skip(chat, 13)
+    check("التصويت المقفول", disabled.status == "disabled")
+
+    # وقف
+    await player.enqueue(chat, track("six"))
+    check("الوقف بينضّف الطابور", await player.stop(chat) is True and player.queue(chat).is_empty())
+
+    print("\n— الصلاحيات —")
+    perms = Permissions(bot, store, owner_id=999, extra_sudo=[77])  # type: ignore[arg-type]
+    check("المالك", perms.is_owner(999) is True)
+    check("السودو من الإعداد", await perms.is_sudo(77) is True)
+    check("مشرف الجروب", await perms.is_chat_admin(chat, 1) is True)
+    check("عضو عادي مش مشرف", await perms.is_chat_admin(chat, 2) is False)
+    check("العضو العادي مايتحكمش", await perms.can_control(chat, 2) is False)
+    check("المشرف يتحكم", await perms.can_control(chat, 1) is True)
+
+
+# ---------- 4) التسجيل ----------
+
+
+def test_wiring(tmp: pathlib.Path) -> Client:
+    print("\n— توصيل الأوامر —")
+    cfg = make_config(tmp)
+    bot_client = Client("bot", api_id=1, api_hash="x", bot_token="1:x")
+    assistant = Client("assistant", api_id=1, api_hash="x", in_memory=True)
+    store = Storage(None)
+    voice = FakeVoice()
+    thumbs = Thumbnails(cfg.cache_dir)
+    player = Player(FakeBot(), voice, store, thumbs, cfg)  # type: ignore[arg-type]
+    perms = Permissions(bot_client, store, cfg.owner_id, cfg.sudo_ids)
+
+    ctx = Ctx(bot=bot_client, assistant=assistant, config=cfg, store=store,
+              voice=voice, player=player, perms=perms, thumbs=thumbs)  # type: ignore[arg-type]
+    register_all(ctx)
+
+    names = {h.callback.__name__ for g in bot_client.dispatcher.groups.values() for h in g}
+    expected = {"start", "help_command", "chat_id", "play", "pick", "radio", "station",
+                "skip", "voteskip", "pause", "resume", "stop", "show_queue",
+                "now_playing", "loop", "shuffle", "clear", "show_settings", "set_max",
+                "set_vote", "set_source", "save", "list_playlists", "load", "delete",
+                "add_sudo", "del_sudo", "list_sudo", "stats"}
+    missing = expected - names
+    check("كل الأوامر متسجلة", not missing, f"ناقص: {missing}")
+    print(f"   عدد الهاندلرز: {len(names)}")
+    return bot_client
+
+
+# ---------- 5) مصادر ----------
+
+
+def test_sources() -> None:
+    print("\n— المصادر —")
+    stations = sources.search_stations("soma")
+    check("سيرش الراديو", len(stations) >= 1 and stations[0].uploader == "radio")
+    check("الراديو من غير فلتر", len(sources.search_stations("")) == len(sources.STATIONS))
+    stream = sources.make_stream_track("https://example.com/live.mp3")
+    check("لينك مباشر", stream.source == "radio" and stream.target.endswith(".mp3"))
+    artist, title = Track(title="Amr Diab - Tamally Maak", target="x").artist_title
+    check("فصل الفنان", (artist, title) == ("Amr Diab", "Tamally Maak"), f"{artist}/{title}")
+    check("عنوان من غير شرطة", Track(title="Lofi", target="x").artist_title == ("", "Lofi"))
+
+
+async def main() -> None:
+    tmp = pathlib.Path("/tmp/haydra-tests")
+    tmp.mkdir(parents=True, exist_ok=True)
+
+    test_queue()
+    store = await test_storage(tmp)
+    await test_player(tmp, store)
+    test_wiring(tmp)
+    test_sources()
+
+    print("\n" + ("كل الاختبارات نجحت ✅" if not failures else f"فشل: {failures} ❌"))
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(asyncio.run(main()))

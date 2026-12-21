@@ -1,0 +1,132 @@
+"""نقطة البداية. شغّله بـ: python bot.py
+
+عميلين تليجرام، لأن تليجرام محتاج كده:
+
+  bot        حساب البوت اللي الناس بتكتبله الأوامر
+  assistant  حساب عادي بيدخل الفويس شات ويبث الصوت
+
+الملفات بالترتيب اللي تقرا بيه:
+
+  config.py       بيقرا .env، ومش بيكلم حد
+  texts.py        كل الكلام اللي البوت بيقوله
+  storage.py      Mongo (أو الذاكرة): إعدادات، بلاي ليستات، سودو
+  sources.py      نص/لينك -> Track
+  playqueue.py    منطق الطابور لوحده
+  calls.py        فويس شات (py-tgcalls)
+  thumbs.py       صورة «بيتشغّل دلوقتي»
+  permissions.py  مين مسموحله يعمل إيه
+  player.py       المايسترو: طابور + فويس + كارت
+  handlers/       الأوامر نفسها
+  bot.py          أنت هنا: بنوصل كل ده ببعض
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import shutil
+
+from pyrogram import Client
+from pyrogram.methods.utilities.idle import idle
+
+import config as config_module
+from calls import VoiceChat
+from context import Ctx
+from handlers import register_all
+from permissions import Permissions
+from player import Player
+from storage import Storage
+from thumbs import Thumbnails
+
+logging.basicConfig(
+    format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    level=logging.INFO,
+)
+log = logging.getLogger("musicbot")
+
+
+def check_ffmpeg() -> None:
+    """py-tgcalls بيبث عن طريق ffmpeg، فلازم الاتنين موجودين."""
+    missing = [name for name in ("ffmpeg", "ffprobe") if shutil.which(name) is None]
+    if missing:
+        raise config_module.ConfigError(
+            f"{' و '.join(missing)} مش موجود. سطّبه: sudo apt install -y ffmpeg"
+        )
+
+
+def build_clients(cfg: config_module.Config) -> tuple[Client, Client]:
+    bot = Client(
+        "bot",
+        api_id=cfg.api_id,
+        api_hash=cfg.api_hash,
+        bot_token=cfg.bot_token,
+    )
+    assistant = Client(
+        "assistant",
+        api_id=cfg.api_id,
+        api_hash=cfg.api_hash,
+        session_string=cfg.session_string,
+        in_memory=True,  # الجلسة في .env، مش في ملف على السيرفر
+    )
+    return bot, assistant
+
+
+async def main() -> None:
+    check_ffmpeg()
+    cfg = config_module.load()
+
+    bot, assistant = build_clients(cfg)
+    store = Storage(cfg.mongodb_uri)
+    await store.connect()  # مش قاتل: بترجع للذاكرة لو مفيش
+
+    voice = VoiceChat(assistant)
+    thumbs = Thumbnails(cfg.cache_dir, cfg.thumb_font)
+    player = Player(bot, voice, store, thumbs, cfg)
+    perms = Permissions(bot, store, cfg.owner_id, cfg.sudo_ids)
+
+    ctx = Ctx(
+        bot=bot,
+        assistant=assistant,
+        config=cfg,
+        store=store,
+        voice=voice,
+        player=player,
+        perms=perms,
+        thumbs=thumbs,
+    )
+
+    voice.on_finished(player.on_finished)
+    register_all(ctx)
+
+    try:
+        await bot.start()
+    except Exception as exc:
+        raise config_module.ConfigError(
+            f"تليجرام رفض دخول البوت ({type(exc).__name__}). راجع BOT_TOKEN و API_ID و API_HASH."
+        ) from exc
+
+    try:
+        await assistant.start()
+    except Exception as exc:
+        raise config_module.ConfigError(
+            f"تليجرام رفض دخول المساعد ({type(exc).__name__}). "
+            "شغّل make_session.py تاني وحط SESSION_STRING الجديد."
+        ) from exc
+
+    await voice.start()
+
+    me = await bot.get_me()
+    log.info("bot @%s is running", me.username)
+    try:
+        await idle()
+    finally:
+        await store.close()
+
+
+if __name__ == "__main__":
+    try:
+        asyncio.run(main())
+    except config_module.ConfigError as exc:
+        raise SystemExit(f"مشكلة في الإعداد: {exc}")
+    except KeyboardInterrupt:
+        pass

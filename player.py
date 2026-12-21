@@ -1,0 +1,249 @@
+"""المايسترو: الطابور + الفويس شات + الكارت.
+
+كل أوامر التشغيل بتعدي من هنا، عشان يبقى فيه مكان واحد بس بيعرف:
+  * إيه اللي بيتشغّل دلوقتي
+  * مين اللي بعده
+  * إمتى نطلع من الفويس شات
+
+قفل (lock) لكل جروب عشان لو اتنين عملوا تخطي في نفس اللحظة، مايتشغّلش
+تراكين فوق بعض.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import math
+from dataclasses import dataclass
+from pathlib import Path
+
+from pyrogram import Client
+
+import sources
+import texts
+from calls import VoiceChat, VoiceChatError
+from config import Config
+from playqueue import ChatQueue, Queues
+from sources import Track, mmss
+from storage import Storage
+from thumbs import Thumbnails
+
+log = logging.getLogger(__name__)
+
+
+@dataclass
+class VoteResult:
+    status: str  # added | already | disabled | nothing | passed
+    count: int = 0
+    needed: int = 0
+
+
+class Player:
+    def __init__(self, bot: Client, voice: VoiceChat, store: Storage,
+                 thumbs: Thumbnails, config: Config) -> None:
+        self._bot = bot
+        self._voice = voice
+        self._store = store
+        self._thumbs = thumbs
+        self._config = config
+        self._queues = Queues()
+        self._locks: dict[int, asyncio.Lock] = {}
+
+    # ---------- أدوات صغيرة ----------
+
+    def queue(self, chat_id: int) -> ChatQueue:
+        return self._queues.get(chat_id)
+
+    def _lock(self, chat_id: int) -> asyncio.Lock:
+        return self._locks.setdefault(chat_id, asyncio.Lock())
+
+    async def _say(self, chat_id: int, text: str) -> None:
+        try:
+            await self._bot.send_message(chat_id, text)
+        except Exception:
+            log.exception("could not send a message to %s", chat_id)
+
+    # ---------- الإضافة والتشغيل ----------
+
+    async def enqueue(self, chat_id: int, track: Track) -> int:
+        """ضيف تراك، وابدأ التشغيل لو مفيش حاجة شغالة."""
+        queue = self.queue(chat_id)
+        position = queue.add(track)
+        if queue.current() is None or not await self._voice.is_connected(chat_id):
+            await self.start_next(chat_id)
+        return position
+
+    async def start_next(self, chat_id: int) -> None:
+        """شغّل اللي المفروض يتشغّل دلوقتي (من غير ما تقدّم الطابور)."""
+        async with self._lock(chat_id):
+            queue = self.queue(chat_id)
+            track = queue.current()
+            if track is None:
+                # أول تراك: نقدّم من -1 لـ 0
+                track = queue.advance(finished=False)
+            if track is None:
+                return
+            await self._play(chat_id, track)
+
+    async def _play(self, chat_id: int, track: Track) -> None:
+        settings = await self._store.get_settings(chat_id)
+        limit = int(settings["max_duration_min"]) * 60
+        track = await self._refresh_if_needed(chat_id, track, limit)
+        if track is None:
+            return
+
+        try:
+            await self._voice.play(chat_id, track.target)
+        except VoiceChatError as exc:
+            await self._say(chat_id, str(exc))
+            return
+
+        self.queue(chat_id).paused = False
+        played = await self._store.bump_plays(chat_id, track.title)
+        log.info("playing %r in %s (#%s)", track.title, chat_id, played)
+        await self._announce(chat_id, track, played)
+
+    async def _refresh_if_needed(self, chat_id: int, track: Track, limit: int) -> Track | None:
+        """ملف ساوند كلاود قد يكون اتمسح من التنزيلات، بننزّله تاني."""
+        if track.source != "soundcloud":
+            return track
+        if track.target and Path(track.target).exists():
+            return track
+        if not track.webpage:
+            await self._say(
+                chat_id,
+                texts.NOT_PLAYABLE.format(reason="الملف مش موجود ومفيش لينك أرجّعه منه."),
+            )
+            return None
+
+        try:
+            fresh = await asyncio.to_thread(
+                sources.resolve_url, track.webpage, limit, self._config.download_dir
+            )
+        except sources.SourceError as exc:
+            await self._say(chat_id, texts.NOT_PLAYABLE.format(reason=str(exc)))
+            return None
+
+        fresh.requester_id = track.requester_id
+        fresh.requester_name = track.requester_name
+        return fresh
+
+    # ---------- الكارت ----------
+
+    async def send_card(self, chat_id: int, track: Track, played: int = 0) -> None:
+        """ابعت كارت «بيتشغّل دلوقتي» (صورة لو الصور شغالة، وإلا نص)."""
+        await self._announce(chat_id, track, played)
+
+    async def _announce(self, chat_id: int, track: Track, played: int) -> None:
+        details = texts.NOW_PLAYING_DETAILS.format(
+            requester=track.requester_name or "حد",
+            duration=mmss(track.duration),
+            loop=texts.LOOP_NAMES.get(self.queue(chat_id).loop, "مقفول"),
+        )
+        caption = texts.NOW_PLAYING.format(title=track.title, details=details)
+        if played > 1:
+            caption += f"\n#{played}"
+
+        image = await self._thumbs.get(track)
+        try:
+            if image is not None:
+                await self._bot.send_photo(chat_id, photo=str(image), caption=caption)
+            else:
+                await self._bot.send_message(chat_id, caption)
+        except Exception:
+            log.exception("could not send the now-playing card")
+
+    # ---------- نهاية التراك والتخطي ----------
+
+    async def on_finished(self, chat_id: int) -> None:
+        """بيتنادى من py-tgcalls لما التراك يخلص لوحده."""
+        async with self._lock(chat_id):
+            queue = self.queue(chat_id)
+            track = queue.advance(finished=True)
+            if track is None:
+                await self._finish(chat_id)
+                return
+            await self._play(chat_id, track)
+
+    async def skip(self, chat_id: int) -> bool:
+        async with self._lock(chat_id):
+            queue = self.queue(chat_id)
+            if queue.current() is None:
+                return False
+            track = queue.advance(finished=False)
+            if track is None:
+                await self._finish(chat_id)
+                return True
+            await self._play(chat_id, track)
+            return True
+
+    async def _finish(self, chat_id: int) -> None:
+        """الطابور خلص: اطلع من الكول وبلّغ."""
+        await self._voice.leave(chat_id)
+        self.queue(chat_id).paused = False
+        await self._say(chat_id, texts.QUEUE_ENDED)
+
+    # ---------- التحكم ----------
+
+    async def pause(self, chat_id: int) -> bool:
+        if not await self._voice.pause(chat_id):
+            return False
+        self.queue(chat_id).paused = True
+        return True
+
+    async def resume(self, chat_id: int) -> bool:
+        if not await self._voice.resume(chat_id):
+            return False
+        self.queue(chat_id).paused = False
+        return True
+
+    async def stop(self, chat_id: int) -> bool:
+        async with self._lock(chat_id):
+            queue = self.queue(chat_id)
+            queue.clear()
+            return await self._voice.leave(chat_id)
+
+    # ---------- التصويت ----------
+
+    async def vote_skip(self, chat_id: int, user_id: int) -> VoteResult:
+        settings = await self._store.get_settings(chat_id)
+        if not settings["vote_skip"]:
+            return VoteResult("disabled")
+
+        queue = self.queue(chat_id)
+        if queue.current() is None:
+            return VoteResult("nothing")
+
+        if user_id in queue.voters:
+            return VoteResult("already", len(queue.voters), 0)
+
+        queue.voters.add(user_id)
+        listeners = await self._voice.participant_count(chat_id)
+        needed = self._needed(listeners, settings)
+        count = len(queue.voters)
+
+        if count >= needed:
+            return VoteResult("passed", count, needed)
+        return VoteResult("added", count, needed)
+
+    @staticmethod
+    def _needed(listeners: int, settings: dict) -> int:
+        """كام صوت محتاجين. الفويس فيه المساعد نفسه، فبنطرحه.
+
+        لو تليجرام مارجّعش عدد اللي في الكول (بيحصل في شاتات كتير)،
+        مش بنخلي صوت واحد يكفي — بنطلب اتنين على الأقل.
+        """
+        people = max(1, listeners - 1)
+        percent = int(settings["vote_percent"])
+        needed = max(1, math.ceil(people * percent / 100))
+        if listeners <= 1:
+            return max(needed, 2)
+        return needed
+
+    # ---------- للعرض ----------
+
+    async def now_playing(self, chat_id: int) -> Track | None:
+        return self.queue(chat_id).current()
+
+    def playing_count(self) -> int:
+        return self._queues.playing()
