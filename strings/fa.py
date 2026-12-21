@@ -205,4 +205,5 @@ STRINGS = {
     'black.refused': '🚫 ربات در این چت خاموش است.',
     'btn.cleanmode': '🧹 پاک\u200cسازی خودکار',
     'src.blocked_link': 'این لینک به شبکه داخلی اشاره می\u200cکند، بازش نمی\u200cکنم.',
+    'play.already': '«{title}» از قبل در صف است.',
 }

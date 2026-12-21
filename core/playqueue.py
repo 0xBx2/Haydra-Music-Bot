@@ -15,6 +15,11 @@ from core.sources import Track
 LOOP_MODES = ("off", "one", "all")
 
 
+def _keys(track: Track) -> set[str]:
+    """كل الطرق اللي ممكن نتعرف بيها على نفس التراك."""
+    return {value for value in (track.webpage, track.target) if value}
+
+
 @dataclass
 class ChatQueue:
     """طابور جروب واحد."""
@@ -34,6 +39,18 @@ class ChatQueue:
         """ضيف تراك في الآخر، وارجّع مكانه (يبدأ من 1)."""
         self.tracks.append(track)
         return len(self.tracks)
+
+    def position_of(self, track: Track) -> int | None:
+        """نفس التراك موجود في الطابور خلاص؟ بيرجّع مكانه (من 1).
+
+        المقارنة باللينك الأصلي (webpage) لأنه هو اللي بيفضل ثابت، وبعدين
+        بالملف. نفس التراك مرتين في نفس الجروب بيزعّل الناس ومابيفيدش.
+        """
+        keys = _keys(track)
+        for place, existing in enumerate(self.tracks, start=1):
+            if keys & _keys(existing):
+                return place
+        return None
 
     # ---------- الحالة ----------
 

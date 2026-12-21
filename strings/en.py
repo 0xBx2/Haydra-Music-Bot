@@ -379,4 +379,5 @@ STRINGS: dict[str, str] = {
     'black.refused': '🚫 The bot is switched off in this chat.',
     'btn.cleanmode': '🧹 Auto-clean',
     'src.blocked_link': "That link points inside the network, so I won't open it.",
+    'play.already': '“{title}” is already in the queue.',
 }

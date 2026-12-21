@@ -205,4 +205,5 @@ STRINGS = {
     'black.refused': '🚫 Der Bot ist in diesem Chat abgeschaltet.',
     'btn.cleanmode': '🧹 Auto-Löschen',
     'src.blocked_link': 'Dieser Link zeigt ins interne Netz, den öffne ich nicht.',
+    'play.already': '„{title}“ steht schon in der Warteschlange.',
 }

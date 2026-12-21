@@ -205,4 +205,5 @@ STRINGS = {
     'black.refused': '🚫 Bot bu sohbette kapalı.',
     'btn.cleanmode': '🧹 Oto temizlik',
     'src.blocked_link': 'Bu bağlantı iç ağa işaret ediyor, açmayacağım.',
+    'play.already': '“{title}” zaten sırada.',
 }

@@ -32,7 +32,7 @@ from pyrogram.methods.utilities.idle import idle
 
 import config as config_module
 from helpers import i18n
-from core import sources
+from core import limits, sources
 from core.calls import VoiceChat
 from helpers.context import Ctx
 from plugins import register_all
@@ -79,6 +79,8 @@ async def main() -> None:
     cfg = config_module.load()
     config_module.report_cookies(cfg)
     sources.configure_cookies(cfg.yt_cookies)  # يوتيوب شغّال بس لو الملف موجود
+    limits.configure(cfg.max_parallel_downloads)  # كام تنزيل في نفس الوقت
+    log.info("⬇️ أقصى تنزيلات في نفس الوقت: %s", limits.limit())
 
     bot, assistant = build_clients(cfg)
     store = Storage(cfg.mongodb_uri)

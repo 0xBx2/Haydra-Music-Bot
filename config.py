@@ -77,6 +77,7 @@ class Config:
     cache_dir: Path = BASE_DIR / "cache"
     max_track_seconds: int = 15 * 60
     telegram_max_mb: int = 60
+    max_parallel_downloads: int = 2
     thumb_font: str = ""
     card_style: str = "portrait"
     avatar_path: Path = field(default_factory=lambda: BASE_DIR / "assets" / "avatar.jpg")
@@ -106,6 +107,7 @@ def load() -> Config:
         cache_dir=_dir("CACHE_DIR", "cache"),
         max_track_seconds=int(os.getenv("MAX_TRACK_MINUTES", "15").strip()) * 60,
         telegram_max_mb=int(os.getenv("TELEGRAM_MAX_MB", "60").strip()),
+        max_parallel_downloads=max(1, int(os.getenv("MAX_PARALLEL_DOWNLOADS", "2").strip())),
         thumb_font=os.getenv("THUMB_FONT", "").strip(),
         card_style=os.getenv("CARD_STYLE", "portrait").strip() or "portrait",
         avatar_path=_path("AVATAR_PATH", "assets/avatar.jpg"),

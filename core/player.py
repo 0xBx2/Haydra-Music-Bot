@@ -22,7 +22,7 @@ from pathlib import Path
 from pyrogram import Client
 
 from helpers import i18n
-from core import sources
+from core import limits, sources
 from core.calls import VoiceChat, VoiceChatError
 from config import Config
 from helpers.i18n import Strings
@@ -74,8 +74,14 @@ class Player:
     # ---------- الإضافة والتشغيل ----------
 
     async def enqueue(self, chat_id: int, track: Track) -> int:
-        """ضيف تراك، وابدأ التشغيل لو مفيش حاجة شغالة."""
+        """ضيف تراك، وابدأ التشغيل لو مفيش حاجة شغالة.
+
+        بيرجّع المكان: 1 يعني بدأ دلوقتي، وأكبر من 1 يعني مستني دوره،
+        و0 يعني التراك ده موجود في الطابور خلاص ومضفناهوش تاني.
+        """
         queue = self.queue(chat_id)
+        if queue.position_of(track) is not None:
+            return 0
         position = queue.add(track)
         if queue.current() is None or not await self._voice.is_connected(chat_id):
             await self.start_next(chat_id)
@@ -128,7 +134,7 @@ class Player:
             return None
 
         try:
-            fresh = await asyncio.to_thread(
+            fresh = await limits.run_download(
                 sources.resolve_url, track.webpage, limit, self._config.download_dir
             )
         except sources.SourceError as exc:

@@ -386,4 +386,5 @@ STRINGS: dict[str, str] = {
     'black.refused': '🚫 البوت موقوف في الشات ده.',
     'btn.cleanmode': '🧹 مسح تلقائي',
     'src.blocked_link': 'اللينك ده بيشاور على حاجة جوه الشبكة، ومش هفتحه.',
+    'play.already': '«{title}» في الطابور خلاص.',
 }

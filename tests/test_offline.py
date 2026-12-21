@@ -462,6 +462,78 @@ async def test_netguard(tmp: pathlib.Path) -> None:
     check("غلاف من لينك داخلي مايتنزّلش", thumbs._download_artwork(art) is None)
 
 
+# ---------- 4.6) التكرار والعدّاد ----------
+
+
+async def test_dedup_and_limits(tmp: pathlib.Path) -> None:
+    print("\n— التكرار وحد التنزيل —")
+    from core import limits
+
+    queue = ChatQueue()
+    first = Track(title="a", target="/tmp/a.m4a", webpage="https://soundcloud.com/x/a")
+    queue.add(first)
+    check("نفس التراك بيتعرف عليه", queue.position_of(first) == 1)
+    check("نفس اللينك بمكان ملف تاني", queue.position_of(
+        Track(title="a", target="/tmp/other.m4a", webpage="https://soundcloud.com/x/a")) == 1)
+    check("نفس الملف من غير لينك", queue.position_of(
+        Track(title="a", target="/tmp/a.m4a")) == 1)
+    check("تراك تاني مابيتلخبطش", queue.position_of(
+        Track(title="b", target="/tmp/b.m4a", webpage="https://soundcloud.com/x/b")) is None)
+    check("تراك من غير ولا لينك", queue.position_of(Track(title="c", target="")) is None)
+
+    # player.enqueue بيرجّع 0 للتكرار ومابيضيفش
+    cfg = make_config(tmp)
+    store = Storage(None)
+    voice, bot = FakeVoice(), FakeBot()
+    player = Player(bot, voice, store, Thumbnails(cfg.cache_dir), cfg)  # type: ignore[arg-type]
+    track = Track(title="dedup", target="/tmp/real-file.m4a", source="file")
+    check("أول إضافة", await player.enqueue(-77, track) == 1)
+    check("تاني إضافة بترجّع 0", await player.enqueue(-77, track) == 0)
+    check("ومابيتضافش تاني", player.queue(-77).total() == 1, str(player.queue(-77).total()))
+    check("رسالة التكرار بتحط اسم التراك في العشر لغات",
+          all("X1" in i18n.for_lang(code)("play.already", title="X1") for code in i18n.codes()))
+
+    # العدّاد: مفيش أكتر من الحد شغال في نفس اللحظة
+    limits.configure(2)
+    running = 0
+    top = 0
+    async def job():
+        nonlocal running, top
+        async with limits.download_slot():
+            running += 1
+            top = max(top, running)
+            await asyncio.sleep(0.05)
+            running -= 1
+    await asyncio.gather(*(job() for _ in range(6)))
+    check("الحد بيتمسك", top == 2, f"top={top}")
+    check("كله خلص", running == 0)
+    check("أعلى رقم اتسجل", limits.peak == 2, str(limits.peak))
+
+    limits.configure(1)
+    top = 0
+    await asyncio.gather(*(job() for _ in range(3)))
+    check("حد 1 يعني واحد واحد", top == 1, f"top={top}")
+
+    # النداء اللي بيرمي استثناء مابيسيبش المكان مقفول
+    limits.configure(1)
+    async def boom():
+        async with limits.download_slot():
+            raise RuntimeError("x")
+    try:
+        await boom()
+    except RuntimeError:
+        pass
+    done = asyncio.Event()
+    async def after():
+        async with limits.download_slot():
+            done.set()
+    await asyncio.wait_for(after(), timeout=1)
+    check("المكان بيترجع بعد خطأ", done.is_set())
+
+    limits.configure(2)
+    check("الحد في الكونفيج", make_config(tmp).max_parallel_downloads == 2)
+
+
 # ---------- 5) مصادر ----------
 
 
@@ -541,6 +613,7 @@ async def main() -> None:
     test_wiring(tmp)
     test_sources()
     await test_netguard(tmp)
+    await test_dedup_and_limits(tmp)
     await test_youtube_cookies(tmp)
     test_i18n()
     await test_cards(tmp)

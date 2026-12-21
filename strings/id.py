@@ -205,4 +205,5 @@ STRINGS = {
     'black.refused': '🚫 Bot dimatikan di chat ini.',
     'btn.cleanmode': '🧹 Bersih otomatis',
     'src.blocked_link': 'Tautan itu mengarah ke jaringan internal, tidak akan kubuka.',
+    'play.already': '“{title}” sudah ada di antrean.',
 }

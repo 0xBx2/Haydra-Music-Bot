@@ -9,7 +9,7 @@ from pathlib import Path
 from pyrogram import Client, filters
 from pyrogram.types import CallbackQuery, Message
 
-from core import sources
+from core import limits, sources
 from core.sources import mmss, Track
 from helpers.context import Ctx
 from helpers.decorators import guarded
@@ -67,7 +67,9 @@ def register(ctx: Ctx) -> None:
             track.requester_name = message.from_user.first_name
             await status.edit_text(strings("play.file_ready", title=track.title))
             position = await ctx.player.enqueue(chat_id, track)
-            if position > 1:
+            if position == 0:
+                await message.reply_text(strings("play.already", title=track.title))
+            elif position > 1:
                 await message.reply_text(
                     strings("play.added", title=track.title, position=position)
                 )
@@ -81,7 +83,8 @@ def register(ctx: Ctx) -> None:
         if query.startswith(("http://", "https://")) or Path(query).is_file():
             status = await message.reply_text(strings("play.searching"))
             try:
-                track = await sources.resolve(query, ctx.config, limit)
+                async with limits.download_slot():
+                    track = await sources.resolve(query, ctx.config, limit)
             except sources.SourceError as exc:
                 await status.edit_text(
                     strings("src.not_playable", reason=strings(exc.key, **exc.params))
@@ -103,7 +106,7 @@ def register(ctx: Ctx) -> None:
             candidates = sources.search_stations(query)
         else:
             provider = "youtube" if settings["source"] == "youtube" else "soundcloud"
-            candidates = await asyncio.to_thread(sources.search, query, 5, provider)
+            candidates = await limits.run_download(sources.search, query, 5, provider)
 
         if not candidates:
             await status.edit_text(strings("play.no_results", query=query))
@@ -137,7 +140,7 @@ def register(ctx: Ctx) -> None:
         settings = await ctx.store.get_settings(pending.chat_id)
         limit = int(settings["max_duration_min"]) * 60
         try:
-            track = await asyncio.to_thread(
+            track = await limits.run_download(
                 sources.resolve_candidate, candidate, limit, ctx.config.download_dir
             )
         except sources.SourceError as exc:
@@ -150,7 +153,9 @@ def register(ctx: Ctx) -> None:
         track.requester_name = query.from_user.first_name
         await query.message.edit_text(strings("play.chosen", title=track.title))
         position = await ctx.player.enqueue(pending.chat_id, track)
-        if position > 1:
+        if position == 0:
+            await query.message.reply_text(strings("play.already", title=track.title))
+        elif position > 1:
             await query.message.reply_text(
                 strings("play.added", title=track.title, position=position)
             )
@@ -201,7 +206,7 @@ def register(ctx: Ctx) -> None:
 
         status = await message.reply_text(strings("play.searching"))
         try:
-            candidates = await asyncio.to_thread(sources.search, query, 3)
+            candidates = await limits.run_download(sources.search, query, 3)
         except sources.SourceError as exc:
             await status.edit_text(strings(exc.key, **exc.params))
             return
@@ -212,7 +217,7 @@ def register(ctx: Ctx) -> None:
         limit = int((await ctx.store.get_settings(message.chat.id))["max_duration_min"]) * 60
         await status.edit_text(strings("song.sending"))
         try:
-            track = await asyncio.to_thread(
+            track = await limits.run_download(
                 sources.resolve_candidate, candidates[0], limit, ctx.config.download_dir
             )
         except sources.SourceError as exc:

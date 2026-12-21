@@ -205,4 +205,5 @@ STRINGS = {
     'black.refused': '🚫 El bot está apagado en este chat.',
     'btn.cleanmode': '🧹 Limpieza auto',
     'src.blocked_link': 'Ese enlace apunta a la red interna, no lo voy a abrir.',
+    'play.already': '«{title}» ya está en la cola.',
 }
