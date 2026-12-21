@@ -379,4 +379,9 @@ STRINGS: dict[str, str] = {
     'auth.removed': '🗑 {name} مابقاش متحكم.',
     'auth.usage': 'رد على رسالة الشخص بـ /auth، أو /auth 123456789. و/auth لوحدها بتعرض القايمة.',
     'auth.list': '👤 المصرح لهم ({count}):\n{lines}',
+    'black.added': '🚫 الشات ده اتحظر: البوت مش هيشتغل فيه.',
+    'black.removed': '✅ الشات ده اتفك حظره.',
+    'black.usage': 'استخدم: /blacklist في الشات، أو /blacklist <chat_id>. و/whitelist بيفك الحظر.',
+    'black.list': '🚫 الشاتات المحظورة ({count}):\n{lines}',
+    'black.refused': '🚫 البوت موقوف في الشات ده.',
 }

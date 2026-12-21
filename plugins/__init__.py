@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from helpers.context import Ctx
+from helpers.decorators import set_blacklist_check
 
 from . import start, play, controls, queue, votes, playlists, settings, admin, sudo, stats, tools
 
@@ -12,6 +13,7 @@ ORDER = ("start", "play", "controls", "queue", "votes", "playlists",
 
 
 def register_all(ctx: Ctx) -> None:
+    set_blacklist_check(ctx.store.is_blacklisted)
     start.register(ctx)
     play.register(ctx)
     controls.register(ctx)

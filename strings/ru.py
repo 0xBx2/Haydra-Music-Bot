@@ -198,4 +198,9 @@ STRINGS = {
     'auth.removed': '🗑 {name} больше не управляет воспроизведением.',
     'auth.usage': 'Ответь на сообщение командой /auth, или /auth 123456789. Просто /auth покажет список.',
     'auth.list': '👤 Допущены ({count}):\n{lines}',
+    'black.added': '🚫 Этот чат заблокирован: бот здесь работать не будет.',
+    'black.removed': '✅ С этого чата блокировка снята.',
+    'black.usage': 'Используй: /blacklist в чате, или /blacklist <chat_id>. /whitelist снимает блокировку.',
+    'black.list': '🚫 Заблокированные чаты ({count}):\n{lines}',
+    'black.refused': '🚫 В этом чате бот выключен.',
 }

@@ -198,4 +198,9 @@ STRINGS = {
     'auth.removed': '🗑 {name} nggak bisa mengatur pemutaran lagi.',
     'auth.usage': 'Balas pesan seseorang dengan /auth, atau /auth 123456789. /auth sendirian menampilkan daftarnya.',
     'auth.list': '👤 Diizinkan ({count}):\n{lines}',
+    'black.added': '🚫 Chat ini masuk daftar hitam: bot nggak akan jalan di sini.',
+    'black.removed': '✅ Chat ini keluar dari daftar hitam.',
+    'black.usage': 'Pakai: /blacklist di dalam chat, atau /blacklist <chat_id>. /whitelist mencabutnya.',
+    'black.list': '🚫 Chat diblokir ({count}):\n{lines}',
+    'black.refused': '🚫 Bot dimatikan di chat ini.',
 }

@@ -198,4 +198,9 @@ STRINGS = {
     'auth.removed': '🗑 {name} darf die Wiedergabe nicht mehr steuern.',
     'auth.usage': 'Antworte auf eine Nachricht mit /auth, oder /auth 123456789. /auth allein zeigt die Liste.',
     'auth.list': '👤 Berechtigt ({count}):\n{lines}',
+    'black.added': '🚫 Dieser Chat ist gesperrt: der Bot arbeitet hier nicht mehr.',
+    'black.removed': '✅ Dieser Chat ist nicht mehr gesperrt.',
+    'black.usage': 'Nutze: /blacklist im Chat, oder /blacklist <chat_id>. /whitelist hebt es auf.',
+    'black.list': '🚫 Gesperrte Chats ({count}):\n{lines}',
+    'black.refused': '🚫 Der Bot ist in diesem Chat abgeschaltet.',
 }

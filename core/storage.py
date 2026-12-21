@@ -28,6 +28,7 @@ from core.sources import Track
 log = logging.getLogger(__name__)
 
 DATABASE_NAME = "haydra_music"
+BLACKLIST = "blacklist"
 CHATS = "chats"
 PLAYLISTS = "playlists"
 SUDOERS = "sudoers"
@@ -80,7 +81,8 @@ class Storage:
         self._client: AsyncIOMotorClient | None = None
         self._db = None
         self.connected = False
-        self._memory: dict[str, dict] = {"chats": {}, "playlists": {}, "sudoers": {}}
+        self._memory: dict[str, dict] = {"chats": {}, "playlists": {}, "sudoers": {},
+                                  "blacklist": set()}
 
     # ---------- الاتصال ----------
 
@@ -154,6 +156,37 @@ class Storage:
             return_document=ReturnDocument.AFTER,
         )
         return int(doc.get("plays", 1))
+
+    # ---------- الحظر ----------
+
+    async def blacklist(self, chat_id: int) -> None:
+        if not self.connected:
+            self._memory.setdefault("blacklist", set()).add(int(chat_id))
+            return
+        await self._db[BLACKLIST].update_one(
+            {"_id": int(chat_id)}, {"$set": {"at": _now()}}, upsert=True
+        )
+
+    async def unblacklist(self, chat_id: int) -> bool:
+        if not self.connected:
+            found = self._memory.setdefault("blacklist", set())
+            if int(chat_id) in found:
+                found.discard(int(chat_id))
+                return True
+            return False
+        result = await self._db[BLACKLIST].delete_one({"_id": int(chat_id)})
+        return bool(result.deleted_count)
+
+    async def is_blacklisted(self, chat_id: int) -> bool:
+        if not self.connected:
+            return int(chat_id) in self._memory.get("blacklist", set())
+        return await self._db[BLACKLIST].find_one({"_id": int(chat_id)}) is not None
+
+    async def list_blacklisted(self) -> list[int]:
+        if not self.connected:
+            return sorted(self._memory.get("blacklist", set()))
+        cursor = self._db[BLACKLIST].find({})
+        return sorted([int(doc["_id"]) async for doc in cursor])
 
     # ---------- المصريح لهم في الجروب ----------
 

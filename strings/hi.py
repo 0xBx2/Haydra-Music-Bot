@@ -198,4 +198,9 @@ STRINGS = {
     'auth.removed': '🗑 {name} अब प्लेबैक नहीं संभाल सकता।',
     'auth.usage': 'किसी के मैसेज का जवाब /auth से दो, या /auth 123456789। अकेला /auth सूची दिखाता है।',
     'auth.list': '👤 अनुमत ({count}):\n{lines}',
+    'black.added': '🚫 यह चैट ब्लैकलिस्ट में है: बॉट यहाँ नहीं चलेगा।',
+    'black.removed': '✅ यह चैट अब ब्लैकलिस्ट में नहीं है।',
+    'black.usage': 'ऐसे लिखो: चैट में /blacklist, या /blacklist <chat_id>। /whitelist हटा देता है।',
+    'black.list': '🚫 ब्लैकलिस्ट चैट ({count}):\n{lines}',
+    'black.refused': '🚫 इस चैट में बॉट बंद है।',
 }

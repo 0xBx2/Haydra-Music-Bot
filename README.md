@@ -35,6 +35,7 @@
 | `/cookies` | ارفع cookies.txt بالرد على الملف، أو شوف حالته | سودو |
 | `/saveplaylist` `/playlists` `/loadplaylist` `/delplaylist` | بلاي ليستات الجروب | الكل / مشرف للحفظ |
 | `/auth` `/unauth` | تصريح شخص يتحكم من غير ما يبقى أدمن | مشرف/سودو |
+| `/blacklist` `/whitelist` `/blacklisted` | حظر شات من استخدام البوت | سودو |
 | `/addsudo` `/delsudo` | إدارة السودو | المالك |
 | `/sudoers` `/stats` | السودو والإحصائيات | سودو |
 

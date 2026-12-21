@@ -121,3 +121,54 @@ def register(ctx: Ctx) -> None:
             await message.reply_text(strings("auth.usage"))
             return
         await message.reply_text(strings("auth.removed", name=name))
+
+    # ---------- حظر الشاتات (سودو) ----------
+
+    @bot.on_message(filters.command("blacklist"))
+    @guarded
+    async def blacklist(_, message: Message) -> None:
+        strings = await ctx.strings(message.chat.id)
+        if not await ctx.perms.is_sudo(message.from_user.id):
+            await message.reply_text(strings("perm.sudo_only"))
+            return
+        argument = message.command[1] if len(message.command) > 1 else ""
+        if argument.lstrip("-").isdigit():
+            chat_id = int(argument)
+        elif message.chat.type in ("group", "supergroup"):
+            chat_id = message.chat.id
+        else:
+            await message.reply_text(strings("black.usage"))
+            return
+        await ctx.store.blacklist(chat_id)
+        await message.reply_text(strings("black.added"))
+
+    @bot.on_message(filters.command("whitelist"))
+    @guarded
+    async def whitelist(_, message: Message) -> None:
+        strings = await ctx.strings(message.chat.id)
+        if not await ctx.perms.is_sudo(message.from_user.id):
+            await message.reply_text(strings("perm.sudo_only"))
+            return
+        argument = message.command[1] if len(message.command) > 1 else ""
+        if argument.lstrip("-").isdigit():
+            chat_id = int(argument)
+        elif message.chat.type in ("group", "supergroup"):
+            chat_id = message.chat.id
+        else:
+            await message.reply_text(strings("black.usage"))
+            return
+        if not await ctx.store.unblacklist(chat_id):
+            await message.reply_text(strings("black.usage"))
+            return
+        await message.reply_text(strings("black.removed"))
+
+    @bot.on_message(filters.command("blacklisted"))
+    @guarded
+    async def list_blacklisted(_, message: Message) -> None:
+        strings = await ctx.strings(message.chat.id)
+        if not await ctx.perms.is_sudo(message.from_user.id):
+            await message.reply_text(strings("perm.sudo_only"))
+            return
+        chats = await ctx.store.list_blacklisted()
+        lines = "\n".join(strings("common.list_item", text=str(chat)) for chat in chats)
+        await message.reply_text(strings("black.list", count=len(chats), lines=lines or "—"))

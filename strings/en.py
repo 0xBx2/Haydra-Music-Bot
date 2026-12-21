@@ -372,4 +372,9 @@ STRINGS: dict[str, str] = {
     'auth.removed': '🗑 {name} can no longer control playback.',
     'auth.usage': "Reply to someone's message with /auth, or /auth 123456789. /auth alone lists them.",
     'auth.list': '👤 Authorised ({count}):\n{lines}',
+    'black.added': '🚫 This chat is blacklisted: the bot will not work here.',
+    'black.removed': '✅ This chat is no longer blacklisted.',
+    'black.usage': 'Use: /blacklist inside the chat, or /blacklist <chat_id>. /whitelist lifts it.',
+    'black.list': '🚫 Blacklisted chats ({count}):\n{lines}',
+    'black.refused': '🚫 The bot is switched off in this chat.',
 }

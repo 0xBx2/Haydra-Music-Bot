@@ -198,4 +198,9 @@ STRINGS = {
     'auth.removed': '🗑 {name} artık oynatmayı yönetemez.',
     'auth.usage': 'Birinin mesajına /auth ile yanıt ver, ya da /auth 123456789. Tek başına /auth listeyi gösterir.',
     'auth.list': '👤 Yetkililer ({count}):\n{lines}',
+    'black.added': '🚫 Bu sohbet kara listede: bot burada çalışmayacak.',
+    'black.removed': '✅ Bu sohbet artık kara listede değil.',
+    'black.usage': 'Şöyle kullan: sohbetin içinde /blacklist, ya da /blacklist <chat_id>. /whitelist kaldırır.',
+    'black.list': '🚫 Kara listedeki sohbetler ({count}):\n{lines}',
+    'black.refused': '🚫 Bot bu sohbette kapalı.',
 }

@@ -412,6 +412,32 @@ async def main() -> int:
     ctx.config.yt_cookies.unlink(missing_ok=True)
     sources.configure_cookies(None)
 
+    print("\n— الحظر —")
+    bl = Msg("/blacklist -1009", user_id=999)
+    await h["blacklist"](client, bl)
+    check("الشات اتحظر", await store.is_blacklisted(-1009))
+    check("الرد بيقول اتحظر", bl.sent[-1][0] == ar("black.added"))
+
+    blocked = Msg("/ping", user_id=2, chat_id=-1009)
+    await h["ping"](client, blocked)
+    check("البوت بيرفض في شات محظور", blocked.sent[-1][0] == ar("black.refused"))
+
+    listed = Msg("/blacklisted", user_id=999)
+    await h["list_blacklisted"](client, listed)
+    check("القايمة فيها الشات", "-1009" in listed.sent[-1][0])
+
+    wl = Msg("/whitelist -1009", user_id=999)
+    await h["whitelist"](client, wl)
+    check("الحظر اتفك", not await store.is_blacklisted(-1009))
+
+    ok = Msg("/ping", user_id=2, chat_id=-1009)
+    await h["ping"](client, ok)
+    check("بيرد تاني بعد فك الحظر", ok.sent[-1][0] != ar("black.refused"))
+
+    denied_bl = Msg("/blacklist -1008", user_id=2)
+    await h["blacklist"](client, denied_bl)
+    check("غير السودو مايحظرش", denied_bl.sent[-1][0] == ar("perm.sudo_only"))
+
     print("\n— التصريح —")
     auth_msg = Msg("/auth 555", user_id=1)
     await h["auth"](client, auth_msg)

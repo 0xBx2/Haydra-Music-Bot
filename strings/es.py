@@ -198,4 +198,9 @@ STRINGS = {
     'auth.removed': '🗑 {name} ya no controla la reproducción.',
     'auth.usage': 'Responde al mensaje de alguien con /auth, o /auth 123456789. /auth solo muestra la lista.',
     'auth.list': '👤 Autorizados ({count}):\n{lines}',
+    'black.added': '🚫 Este chat está bloqueado: el bot no funcionará aquí.',
+    'black.removed': '✅ Este chat ya no está bloqueado.',
+    'black.usage': 'Usa: /blacklist dentro del chat, o /blacklist <chat_id>. /whitelist lo desbloquea.',
+    'black.list': '🚫 Chats bloqueados ({count}):\n{lines}',
+    'black.refused': '🚫 El bot está apagado en este chat.',
 }

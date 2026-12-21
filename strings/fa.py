@@ -198,4 +198,9 @@ STRINGS = {
     'auth.removed': '🗑 {name} دیگر کنترل پخش ندارد.',
     'auth.usage': 'در پاسخ به پیام کسی بنویس /auth، یا /auth 123456789. /auth تنها فهرست را نشان می\u200cدهد.',
     'auth.list': '👤 مجازها ({count}):\n{lines}',
+    'black.added': '🚫 این چت بلاک شد: ربات اینجا کار نمی\u200cکند.',
+    'black.removed': '✅ بلاک این چت برداشته شد.',
+    'black.usage': 'این\u200cطور بنویس: /blacklist داخل چت، یا /blacklist <chat_id>. /whitelist بلاک را برمی\u200cدارد.',
+    'black.list': '🚫 چت\u200cهای بلاک\u200cشده ({count}):\n{lines}',
+    'black.refused': '🚫 ربات در این چت خاموش است.',
 }
