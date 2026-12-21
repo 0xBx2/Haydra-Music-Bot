@@ -183,4 +183,10 @@ STRINGS = {
     'active.item': '• {chat} — {title}',
     'active.none': 'Nirgends läuft gerade etwas.',
     'reload.done': '♻️ {count} Module neu geladen. Fehlgeschlagen: {failed}',
+    'cookies.status': '🍪 Datei: {state}\nPfad: {path}\nZuletzt geändert: {age}\nYouTube: {entries} Cookies',
+    'cookies.state_found': 'da',
+    'cookies.state_missing': 'fehlt',
+    'cookies.saved': '✅ {count} Cookies gespeichert, {youtube} davon für YouTube. YouTube läuft jetzt.',
+    'cookies.bad': 'Das ist keine Netscape-Cookie-Datei. Exportier sie mit „Get cookies.txt LOCALLY“ und schick sie nochmal.',
+    'cookies.usage': 'Antworte auf eine cookies.txt mit /cookies, oder schick /cookies allein für den Status.',
 }

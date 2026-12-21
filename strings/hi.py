@@ -183,4 +183,10 @@ STRINGS = {
     'active.item': '• {chat} — {title}',
     'active.none': 'कहीं कुछ नहीं चल रहा।',
     'reload.done': '♻️ {count} मॉड्यूल फिर लोड हुए। जो नहीं हुए: {failed}',
+    'cookies.status': '🍪 फ़ाइल: {state}\nरास्ता: {path}\nआख़िरी बदलाव: {age}\nYouTube: {entries} कुकी',
+    'cookies.state_found': 'मौजूद',
+    'cookies.state_missing': 'नहीं है',
+    'cookies.saved': '✅ {count} कुकी सेव हुईं, इनमें {youtube} YouTube के लिए। YouTube अब चलेगा।',
+    'cookies.bad': 'यह Netscape कुकी फ़ाइल नहीं है। «Get cookies.txt LOCALLY» से एक्सपोर्ट करके फिर भेजो।',
+    'cookies.usage': 'cookies.txt के जवाब में /cookies भेजो, या सिर्फ़ हालत देखने के लिए अकेला /cookies भेजो।',
 }

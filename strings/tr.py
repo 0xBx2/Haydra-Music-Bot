@@ -183,4 +183,10 @@ STRINGS = {
     'active.item': '• {chat} — {title}',
     'active.none': 'Hiçbir yerde bir şey çalmıyor.',
     'reload.done': '♻️ {count} modül yeniden yüklendi. Başarısız: {failed}',
+    'cookies.status': '🍪 Dosya: {state}\nYol: {path}\nSon değişiklik: {age}\nYouTube: {entries} çerez',
+    'cookies.state_found': 'var',
+    'cookies.state_missing': 'yok',
+    'cookies.saved': '✅ {count} çerez kaydedildi, {youtube} tanesi YouTube için. YouTube artık çalışıyor.',
+    'cookies.bad': 'Bu bir Netscape çerez dosyası değil. «Get cookies.txt LOCALLY» ile dışa aktarıp tekrar gönder.',
+    'cookies.usage': 'cookies.txt dosyasına yanıt olarak /cookies yaz, ya da durumu görmek için tek başına /cookies gönder.',
 }

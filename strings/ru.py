@@ -183,4 +183,10 @@ STRINGS = {
     'active.item': '• {chat} — {title}',
     'active.none': 'Нигде ничего не играет.',
     'reload.done': '♻️ Перезагружено модулей: {count}. Не вышло: {failed}',
+    'cookies.status': '🍪 Файл: {state}\nПуть: {path}\nИзменён: {age}\nYouTube: {entries} куки',
+    'cookies.state_found': 'есть',
+    'cookies.state_missing': 'нет',
+    'cookies.saved': '✅ Сохранил {count} куки, из них {youtube} для YouTube. YouTube работает.',
+    'cookies.bad': 'Это не файл куки в формате Netscape. Выгрузи его через «Get cookies.txt LOCALLY» и пришли снова.',
+    'cookies.usage': 'Ответь на cookies.txt командой /cookies, или пришли /cookies отдельно, чтобы увидеть состояние.',
 }

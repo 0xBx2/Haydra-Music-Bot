@@ -59,6 +59,23 @@ class FakeBot:
         return types.SimpleNamespace(status=status)
 
 
+class ReplyWithDoc:
+    """رد على رسالة فيها مستند: download بيكتب الملف في المسار المطلوب."""
+
+    def __init__(self, source: pathlib.Path) -> None:
+        self.document = types.SimpleNamespace(file_size=source.stat().st_size,
+                                              file_name=source.name)
+        self._source = source
+
+    async def download(self, file_name=""):
+        target = pathlib.Path(file_name)
+        if target.is_dir() or str(file_name).endswith("/"):
+            target = target / self._source.name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(self._source.read_bytes())
+        return str(target)
+
+
 class FakeVoice:
     def __init__(self) -> None:
         self.played = []
@@ -352,6 +369,44 @@ async def main() -> int:
     active_denied = Msg("/active", user_id=2)
     await h["active"](client, active_denied)
     check("active للمشرفين بس", active_denied.sent[-1][0] == ar("perm.admins_only"))
+
+    print("\n— كوكيز يوتيوب —")
+    # ملف مزيّف: لازم يترفض من غير ما يتكتب مكان الملف الحقيقي
+    bad = pathlib.Path("/tmp/haydra-handlers/bad-cookies.txt")
+    bad.write_text("hello\nworld\n", encoding="utf-8")
+    bad_msg = Msg("/cookies", user_id=999)
+    bad_msg.reply_to_message = ReplyWithDoc(bad)
+    await h["cookies"](client, bad_msg)
+    check("ملف مش كوكيز بيترفض", bad_msg.sent[-1][0] == ar("cookies.bad"))
+    check("مفيش ملف اتكتب", not ctx.config.yt_cookies.exists())
+
+    good = pathlib.Path("/tmp/haydra-handlers/good-cookies.txt")
+    good.write_text(
+        "# Netscape HTTP Cookie File\n"
+        ".youtube.com\tTRUE\t/\tTRUE\t1999999999\tSID\tabc\n"
+        ".youtube.com\tTRUE\t/\tTRUE\t1999999999\tHSID\tdef\n"
+        ".example.com\tTRUE\t/\tFALSE\t1999999999\tx\ty\n",
+        encoding="utf-8",
+    )
+    good_msg = Msg("/cookies", user_id=999)
+    good_msg.reply_to_message = ReplyWithDoc(good)
+    await h["cookies"](client, good_msg)
+    check("الكوكيز اتخزنت", ctx.config.yt_cookies.is_file())
+    check("الرد فيه العدد", "3" in good_msg.sent[-1][0] and "2" in good_msg.sent[-1][0],
+          good_msg.sent[-1][0])
+    check("صلاحية الملف 600", oct(ctx.config.yt_cookies.stat().st_mode)[-3:] == "600",
+          oct(ctx.config.yt_cookies.stat().st_mode)[-3:])
+    check("sources بقى شايف الكوكيز", sources.cookies_available())
+
+    status_msg = Msg("/cookies", user_id=999)
+    await h["cookies"](client, status_msg)
+    check("الحالة بتقول موجود", ar("cookies.state_found") in status_msg.sent[-1][0])
+
+    stranger = Msg("/cookies", user_id=2)
+    await h["cookies"](client, stranger)
+    check("الكوكيز للسودو بس", stranger.sent[-1][0] == ar("perm.sudo_only"))
+    ctx.config.yt_cookies.unlink(missing_ok=True)
+    sources.configure_cookies(None)
 
     print("\n— السودو —")
     add = Msg("/addsudo 12345", user_id=999)

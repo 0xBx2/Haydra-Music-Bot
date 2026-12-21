@@ -183,4 +183,10 @@ STRINGS = {
     'active.item': '• {chat} — {title}',
     'active.none': 'هیچ\u200cجا چیزی پخش نمی\u200cشود.',
     'reload.done': '♻️ {count} ماژول دوباره بارگذاری شد. ناموفق: {failed}',
+    'cookies.status': '🍪 فایل: {state}\nمسیر: {path}\nآخرین تغییر: {age}\nیوتیوب: {entries} کوکی',
+    'cookies.state_found': 'هست',
+    'cookies.state_missing': 'نیست',
+    'cookies.saved': '✅ {count} کوکی ذخیره شد، {youtube} تایش برای یوتیوب. یوتیوب حالا کار می\u200cکند.',
+    'cookies.bad': 'این فایل کوکی Netscape نیست. با «Get cookies.txt LOCALLY» صادرش کن و دوباره بفرست.',
+    'cookies.usage': 'در پاسخ به cookies.txt بنویس /cookies، یا فقط /cookies بفرست تا وضعیت را ببینی.',
 }

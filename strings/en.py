@@ -357,4 +357,10 @@ STRINGS: dict[str, str] = {
     'active.item': '• {chat} — {title}',
     'active.none': 'Nothing is playing anywhere.',
     'reload.done': '♻️ Reloaded {count} modules. Failed: {failed}',
+    'cookies.status': '🍪 File: {state}\nPath: {path}\nLast change: {age}\nYouTube: {entries} cookies',
+    'cookies.state_found': 'present',
+    'cookies.state_missing': 'missing',
+    'cookies.saved': '✅ Saved {count} cookies, {youtube} of them for YouTube. YouTube works now.',
+    'cookies.bad': 'That is not a Netscape cookie file. Export it with «Get cookies.txt LOCALLY» and send it again.',
+    'cookies.usage': 'Reply to a cookies.txt file with /cookies, or send /cookies alone to see the status.',
 }

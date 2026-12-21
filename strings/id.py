@@ -183,4 +183,10 @@ STRINGS = {
     'active.item': '• {chat} — {title}',
     'active.none': 'Nggak ada yang diputar di mana pun.',
     'reload.done': '♻️ {count} modul dimuat ulang. Gagal: {failed}',
+    'cookies.status': '🍪 File: {state}\nLokasi: {path}\nTerakhir diubah: {age}\nYouTube: {entries} cookie',
+    'cookies.state_found': 'ada',
+    'cookies.state_missing': 'nggak ada',
+    'cookies.saved': '✅ {count} cookie disimpan, {youtube} di antaranya buat YouTube. YouTube sekarang jalan.',
+    'cookies.bad': 'Itu bukan file cookie Netscape. Ekspor pakai «Get cookies.txt LOCALLY» lalu kirim lagi.',
+    'cookies.usage': 'Balas file cookies.txt dengan /cookies, atau kirim /cookies saja buat lihat statusnya.',
 }

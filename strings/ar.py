@@ -364,4 +364,10 @@ STRINGS: dict[str, str] = {
     'active.item': '• {chat} — {title}',
     'active.none': 'مفيش حاجة بتتشغّل في أي شات.',
     'reload.done': '♻️ اتحمّلوا من جديد: {count}. اللي وقع: {failed}',
+    'cookies.status': '🍪 الملف: {state}\nالمسار: {path}\nآخر تعديل: {age}\nيوتيوب: {entries} كوكي',
+    'cookies.state_found': 'موجود',
+    'cookies.state_missing': 'مش موجود',
+    'cookies.saved': '✅ اتخزن {count} كوكي، منهم {youtube} ليوتيوب. يوتيوب شغّال دلوقتي.',
+    'cookies.bad': 'الملف ده مش ملف كوكيز Netscape. صدّره بـ «Get cookies.txt LOCALLY» وابعته تاني.',
+    'cookies.usage': 'رد على ملف cookies.txt بـ /cookies، أو ابعت /cookies لوحدها عشان تشوف الحالة.',
 }
