@@ -500,13 +500,8 @@ class Thumbnails:
                     self._font(15), DIM, "ra")
 
     def _portrait_disc(self, size: int):
-        """الصورة كلها جوّه الدايرة، والحواف المتبقية نسخة مموّهة منها.
-
-        «contain» مش «cover»: مفيش أي جزء من الصورة بيتقص. المربع بيتحط
-        جوّه الدايرة بأطرافه لامسة الحد، والباقي من الدايرة بيتغطّى بنسخة
-        مموّهة وغامقة من نفس الصورة عشان تفضل مليانة.
-        """
-        from PIL import Image, ImageDraw, ImageFilter
+        """الصورة بتغطّي الدايرة كلها (cover): الجسم والمشهد كاملين، بس الأركان بتتقص."""
+        from PIL import Image, ImageDraw
 
         key = ("disc", size)
         if key in self._avatar_cache:
@@ -524,26 +519,13 @@ class Thumbnails:
             self._avatar_cache[key] = disc
             return disc
 
-        # 1) خلفية الدايرة: نفس الصورة مموّهة وغامقة
-        backdrop = self._cover(source, size, size).filter(ImageFilter.GaussianBlur(14))
-        backdrop = Image.blend(backdrop, Image.new("RGB", (size, size), INK), 0.45)
-        circle_mask = Image.new("L", (size * 4, size * 4), 0)
-        ImageDraw.Draw(circle_mask).ellipse((0, 0, size * 4 - 1, size * 4 - 1), fill=255)
-        circle_mask = circle_mask.resize((size, size), Image.LANCZOS)
+        photo = self._cover(source, size, size)
+        mask = Image.new("L", (size * 4, size * 4), 0)
+        ImageDraw.Draw(mask).ellipse((0, 0, size * 4 - 1, size * 4 - 1), fill=255)
+        mask = mask.resize((size, size), Image.LANCZOS)
 
         disc = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-        disc.paste(backdrop, (0, 0), circle_mask)
-
-        # 2) الصورة كاملة في النص: أطراف المربع لامسة الدايرة
-        side = max(1, int(size / (2 ** 0.5)))
-        photo = source.resize((side, side), Image.LANCZOS)
-        offset = (size - side) // 2
-        square_mask = Image.new("L", (side * 2, side * 2), 0)
-        ImageDraw.Draw(square_mask).rounded_rectangle((0, 0, side * 2 - 1, side * 2 - 1),
-                                                      radius=side // 12, fill=255)
-        square_mask = square_mask.resize((side, side), Image.LANCZOS)
-        disc.paste(photo, (offset, offset), square_mask)
-
+        disc.paste(photo, (0, 0), mask)
         self._avatar_cache[key] = disc
         return disc
 
