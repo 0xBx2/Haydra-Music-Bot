@@ -189,4 +189,6 @@ STRINGS = {
     'cookies.saved': '✅ {count} کوکی ذخیره شد، {youtube} تایش برای یوتیوب. یوتیوب حالا کار می\u200cکند.',
     'cookies.bad': 'این فایل کوکی Netscape نیست. با «Get cookies.txt LOCALLY» صادرش کن و دوباره بفرست.',
     'cookies.usage': 'در پاسخ به cookies.txt بنویس /cookies، یا فقط /cookies بفرست تا وضعیت را ببینی.',
+    'btn.autoleave': '🚪 خروج خودکار',
+    'auto.left': '🚪 چت صوتی خالی شد، بیرون آمدم.',
 }

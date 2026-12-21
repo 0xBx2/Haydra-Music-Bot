@@ -101,6 +101,7 @@ async def main() -> None:
     )
 
     voice.on_finished(player.on_finished)
+    idle_watch = asyncio.create_task(player.autoleave_watch())
     register_all(ctx)
 
     try:
@@ -124,6 +125,7 @@ async def main() -> None:
     try:
         await idle()
     finally:
+        idle_watch.cancel()
         await store.close()
 
 

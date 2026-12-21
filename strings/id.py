@@ -189,4 +189,6 @@ STRINGS = {
     'cookies.saved': '✅ {count} cookie disimpan, {youtube} di antaranya buat YouTube. YouTube sekarang jalan.',
     'cookies.bad': 'Itu bukan file cookie Netscape. Ekspor pakai «Get cookies.txt LOCALLY» lalu kirim lagi.',
     'cookies.usage': 'Balas file cookies.txt dengan /cookies, atau kirim /cookies saja buat lihat statusnya.',
+    'btn.autoleave': '🚪 Keluar otomatis',
+    'auto.left': '🚪 Voice chat-nya kosong, aku keluar.',
 }

@@ -189,4 +189,6 @@ STRINGS = {
     'cookies.saved': '✅ {count} çerez kaydedildi, {youtube} tanesi YouTube için. YouTube artık çalışıyor.',
     'cookies.bad': 'Bu bir Netscape çerez dosyası değil. «Get cookies.txt LOCALLY» ile dışa aktarıp tekrar gönder.',
     'cookies.usage': 'cookies.txt dosyasına yanıt olarak /cookies yaz, ya da durumu görmek için tek başına /cookies gönder.',
+    'btn.autoleave': '🚪 Oto çıkış',
+    'auto.left': '🚪 Sohbet boş, çıktım.',
 }

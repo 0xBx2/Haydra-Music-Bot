@@ -63,6 +63,10 @@ def register(ctx: Ctx) -> None:
             if nxt == "youtube" and not ctx.config.yt_cookies_ready:
                 nxt = "soundcloud"
             await ctx.store.update_settings(chat_id, source=nxt)
+        elif action == "autoleave":
+            await ctx.store.update_settings(
+                chat_id, autoleave=not settings.get("autoleave", True)
+            )
         elif action == "lang":
             order = i18n.codes()
             current = i18n.normalise(settings["language"])

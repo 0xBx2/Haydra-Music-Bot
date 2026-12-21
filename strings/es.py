@@ -189,4 +189,6 @@ STRINGS = {
     'cookies.saved': '✅ Guardadas {count} cookies, {youtube} de YouTube. YouTube ya funciona.',
     'cookies.bad': 'Eso no es un archivo de cookies Netscape. Expórtalo con «Get cookies.txt LOCALLY» y mándalo otra vez.',
     'cookies.usage': 'Responde a un cookies.txt con /cookies, o manda /cookies solo para ver el estado.',
+    'btn.autoleave': '🚪 Salida auto',
+    'auto.left': '🚪 El canal está vacío, me salí.',
 }

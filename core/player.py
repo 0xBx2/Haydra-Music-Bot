@@ -235,6 +235,35 @@ class Player:
     def ping(self) -> int:
         return self._voice.ping
 
+    async def autoleave_tick(self) -> list[int]:
+        """لفة واحدة: أي كول فاضي (مفيش حد غير المساعد) نخرج منه.
+
+        الفايدة على سيرفر 1 جيجا: سترين ميت مابياكلش ffmpeg وباندويدث.
+        """
+        left = []
+        for chat_id in self._queues.playing_chats():
+            settings = await self._store.get_settings(chat_id)
+            if not settings.get("autoleave", True):
+                continue
+            if await self._voice.participant_count(chat_id) > 1:
+                continue
+            log.info("autoleave: nobody left in %s", chat_id)
+            await self.stop(chat_id)
+            strings = await self.strings(chat_id)
+            await self._say(chat_id, strings("auto.left"))
+            left.append(chat_id)
+        return left
+
+    async def autoleave_watch(self, interval: int = 60) -> None:
+        while True:
+            try:
+                await asyncio.sleep(interval)
+                await self.autoleave_tick()
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                log.exception("autoleave tick failed")
+
     def active(self) -> list[tuple[int, str]]:
         """الشاتات اللي بيتشغّل فيها حاجة دلوقتي."""
         found = []

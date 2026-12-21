@@ -81,6 +81,7 @@ class FakeVoice:
         self.played = []
         self.joined = set()
         self.left = []
+        self.participants = 3
 
     async def play(self, chat_id, target):
         self.played.append(target)
@@ -93,6 +94,9 @@ class FakeVoice:
 
     async def is_connected(self, chat_id):
         return chat_id in self.joined
+
+    async def participant_count(self, chat_id):
+        return self.participants
 
     async def volume(self, chat_id, level):
         self.volume_level = level
@@ -113,10 +117,6 @@ class FakeVoice:
 
     async def resume(self, chat_id):
         return True
-
-    async def participant_count(self, chat_id):
-        return 3
-
 
 class Reply:
     """اللي بيرجع من reply_text / edit_text."""
@@ -407,6 +407,29 @@ async def main() -> int:
     check("الكوكيز للسودو بس", stranger.sent[-1][0] == ar("perm.sudo_only"))
     ctx.config.yt_cookies.unlink(missing_ok=True)
     sources.configure_cookies(None)
+
+    print("\n— الخروج التلقائي —")
+    await ctx.store.update_settings(-1001, autoleave=True)
+    await ctx.player.enqueue(-1001, Track(title="idle one", target="/tmp/x.m4a",
+                                          duration=10, requester_name="Hamza"))
+    voice.participants = 3
+    check("فيه ناس في الكول: مابيخرجش",
+          await ctx.player.autoleave_tick() == []
+          and ctx.player.queue(-1001).current() is not None)
+
+    voice.participants = 1
+    left = await ctx.player.autoleave_tick()
+    check("كول فاضي: بيخرج", -1001 in left, str(left))
+    check("ومابيفضلش شغّال", ctx.player.queue(-1001).current() is None)
+
+    await ctx.store.update_settings(-1001, autoleave=False)
+    await ctx.player.enqueue(-1001, Track(title="idle two", target="/tmp/y.m4a",
+                                          duration=10, requester_name="Hamza"))
+    voice.participants = 1
+    check("مقفول: مابيخرجش", await ctx.player.autoleave_tick() == [])
+    await ctx.player.stop(-1001)
+    await ctx.store.update_settings(-1001, autoleave=True)
+    voice.participants = 3
 
     print("\n— السودو —")
     add = Msg("/addsudo 12345", user_id=999)

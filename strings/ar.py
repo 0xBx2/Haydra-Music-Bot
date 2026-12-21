@@ -370,4 +370,6 @@ STRINGS: dict[str, str] = {
     'cookies.saved': '✅ اتخزن {count} كوكي، منهم {youtube} ليوتيوب. يوتيوب شغّال دلوقتي.',
     'cookies.bad': 'الملف ده مش ملف كوكيز Netscape. صدّره بـ «Get cookies.txt LOCALLY» وابعته تاني.',
     'cookies.usage': 'رد على ملف cookies.txt بـ /cookies، أو ابعت /cookies لوحدها عشان تشوف الحالة.',
+    'btn.autoleave': '🚪 خروج تلقائي',
+    'auto.left': '🚪 الكول فضي، خرجت.',
 }

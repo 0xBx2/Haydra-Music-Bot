@@ -189,4 +189,6 @@ STRINGS = {
     'cookies.saved': '✅ {count} Cookies gespeichert, {youtube} davon für YouTube. YouTube läuft jetzt.',
     'cookies.bad': 'Das ist keine Netscape-Cookie-Datei. Exportier sie mit „Get cookies.txt LOCALLY“ und schick sie nochmal.',
     'cookies.usage': 'Antworte auf eine cookies.txt mit /cookies, oder schick /cookies allein für den Status.',
+    'btn.autoleave': '🚪 Auto-Verlassen',
+    'auto.left': '🚪 Der Call ist leer, ich bin raus.',
 }

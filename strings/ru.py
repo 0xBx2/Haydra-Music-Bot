@@ -189,4 +189,6 @@ STRINGS = {
     'cookies.saved': '✅ Сохранил {count} куки, из них {youtube} для YouTube. YouTube работает.',
     'cookies.bad': 'Это не файл куки в формате Netscape. Выгрузи его через «Get cookies.txt LOCALLY» и пришли снова.',
     'cookies.usage': 'Ответь на cookies.txt командой /cookies, или пришли /cookies отдельно, чтобы увидеть состояние.',
+    'btn.autoleave': '🚪 Автовыход',
+    'auto.left': '🚪 В канале пусто, я вышел.',
 }

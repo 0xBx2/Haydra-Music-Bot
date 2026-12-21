@@ -363,4 +363,6 @@ STRINGS: dict[str, str] = {
     'cookies.saved': '✅ Saved {count} cookies, {youtube} of them for YouTube. YouTube works now.',
     'cookies.bad': 'That is not a Netscape cookie file. Export it with «Get cookies.txt LOCALLY» and send it again.',
     'cookies.usage': 'Reply to a cookies.txt file with /cookies, or send /cookies alone to see the status.',
+    'btn.autoleave': '🚪 Auto-leave',
+    'auto.left': '🚪 The call is empty, I left.',
 }
