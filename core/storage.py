@@ -38,7 +38,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "vote_skip": True,
     "vote_percent": 60,
     "source": "soundcloud",  # soundcloud | radio | youtube
-    "language": "ar",  # ar | en — ملف في locales/
+    "language": "ar",  # ar | en — ملف في strings/
 }
 
 # التنبيهات دي بتظهر في الكونسول وقت التشغيل، قبل ما نعرف لغة أي شات،

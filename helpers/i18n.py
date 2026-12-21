@@ -1,23 +1,21 @@
 """تحميل اللغات.
 
-كل النصوص في `locales/`. الملف ده بيدوّر اللغة ويجيب النص، ولو المفتاح
-ناقص بيرجع للعربي، ولو ناقص في الاتنين بيرجّع المفتاح نفسه (عشان تشوفه
-في الشات وتعرف إنه ناقص، بدل ما البوت يقع).
+كل النصوص في `strings/`، ملف لكل لغة. الملف ده طبقة فوقها: بيدوّر اللغة
+ويجيب النص، ولو المفتاح ناقص بيرجع للعربي، ولو ناقص في الاتنين بيرجّع
+المفتاح نفسه (عشان تشوفه في الشات وتعرف إنه ناقص، بدل ما البوت يقع).
 
-إضافة لغة جديدة = ملف في locales/ + سطر في AVAILABLE. خلاص.
+إضافة لغة جديدة = ملف في `strings/` + سطر في `strings.LANGUAGES`. خلاص.
 """
 
 from __future__ import annotations
 
-from importlib import import_module
+import strings as catalog_module
+from strings import get_string
 
-DEFAULT = "ar"
+DEFAULT = catalog_module.DEFAULT
 
-# سطر واحد لكل لغة
-AVAILABLE: dict[str, str] = {
-    "ar": "locales.ar",
-    "en": "locales.en",
-}
+# سطر واحد لكل لغة، مصدره strings/__init__.py
+AVAILABLE: dict[str, str] = {code: f"strings.{code}" for code in catalog_module.codes()}
 
 _cache: dict[str, dict[str, str]] = {}
 
@@ -41,8 +39,7 @@ def codes() -> list[str]:
 
 def name(code: str) -> str:
     """الاسم اللي بيتعرض للمستخدم، زي «العربية»."""
-    module = import_module(AVAILABLE.get(code, AVAILABLE[DEFAULT]))
-    return getattr(module, "NAME", code)
+    return catalog_module.name(normalise(code))
 
 
 def normalise(code: str | None) -> str:
@@ -68,8 +65,8 @@ def catalog(code: str) -> dict[str, str]:
 
 
 def _load(code: str) -> dict[str, str]:
-    module = import_module(AVAILABLE[code])
-    return dict(module.STRINGS)
+    """قاموس اللغة من strings/."""
+    return dict(getattr(catalog_module.module(code), "STRINGS", {}))
 
 
 class Strings:

@@ -293,7 +293,14 @@ def test_wiring(tmp: pathlib.Path) -> Client:
 
 def test_i18n() -> None:
     print("\n— اللغات —")
-    from locales import ar, en
+    from strings import ar, en
+    import strings as strings_pkg
+
+    check("strings: لغتين مسجلين", strings_pkg.codes() == ["ar", "en"], str(strings_pkg.codes()))
+    check("strings: get_string بترجّع النص",
+          strings_pkg.get_string("en", "common.on") == en.STRINGS["common.on"])
+    check("strings: مفتاح مش موجود بيرجّع None",
+          strings_pkg.get_string("ar", "nope.nope") is None)
 
     check("اللغتين موجودين", set(i18n.codes()) == {"ar", "en"})
     check("نفس المفاتيح في الاتنين", set(ar.STRINGS) == set(en.STRINGS),

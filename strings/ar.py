@@ -4,7 +4,7 @@
 عن طريق i18n، ومابيكتبش نص بنفسه. عشان كده:
 
   * تغيير أي رسالة = تعديل سطر واحد هنا
-  * إضافة لغة = ملف زي ده في locales/ وسطر في i18n.AVAILABLE
+  * إضافة لغة = ملف زي ده في strings/ وسطر في i18n.AVAILABLE
 
 المفاتيح مقسّمة بالعربي: commands, playback, sources, queue, control,
 nowplaying, votes, settings, playlists, permissions, admin, radio, cards,

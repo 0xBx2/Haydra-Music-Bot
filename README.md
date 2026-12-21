@@ -64,7 +64,7 @@ plugins/             الأوامر — ملف لكل مجموعة، كل واح
   admin.py             /setmax /setvote /setsource
   sudo.py              /addsudo /delsudo /sudoers
   stats.py             /stats
-locales/             كل الكلام: ar.py و en.py
+strings/             كل الكلام: ar.py و en.py
 assets/              صورتك للكارت
 tests/               الاختبارات: test_offline.py و test_handlers.py
 ```
@@ -93,14 +93,14 @@ python bot.py
 
 ## اللغات
 
-كل نص في البوت موجود في `locales/`. الكود بينادي مفتاح، مش نص:
+كل نص في البوت موجود في `strings/`. الكود بينادي مفتاح، مش نص:
 
 ```python
 strings = await ctx.strings(chat_id)     # لغة الشات من إعداداته
 await message.reply_text(strings("play.searching"))
 ```
 
-- **إضافة لغة** = ملف جديد في `locales/` فيه قاموس `STRINGS` + سطر في
+- **إضافة لغة** = ملف جديد في `strings/` فيه قاموس `STRINGS` + سطر في
   `i18n.AVAILABLE`. خلاص، كل الأوامر بتشتغل بيها على طول.
 - أي مفتاح ناقص في لغة بيرجع للعربي، ولو ناقص في الاتنين بيرجع المفتاح
   نفسه — يعني مفيش كراش، وبتشوف الناقص في الشات.

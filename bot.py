@@ -9,7 +9,7 @@
 
   config.py       بيقرا .env، ومش بيكلم حد
   i18n.py         محمّل اللغات
-  locales/        كل الكلام: ar.py و en.py (قواميس مفتاح -> نص)
+  strings/        كل الكلام: ar.py و en.py (قواميس مفتاح -> نص)
   storage.py      Mongo (أو الذاكرة): إعدادات، بلاي ليستات، سودو
   sources.py      نص/لينك -> Track
   playqueue.py    منطق الطابور لوحده
