@@ -88,6 +88,8 @@ tests/               الاختبارات: test_offline.py و test_handlers.py
 
 ## التشغيل
 
+على سيرفر Pterodactyl (كونتينر، من غير SSH): [DEPLOY.md](DEPLOY.md) فيه الخطوات كاملة.
+
 ```bash
 sudo apt install -y ffmpeg python3-venv fonts-dejavu-core
 python3 -m venv venv && source venv/bin/activate
