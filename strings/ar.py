@@ -254,4 +254,107 @@ STRINGS: dict[str, str] = {
     ),
     "err.voice.no_call": "مفيش فويس شات شغال في الجروب. افتح واحد الأول.",
     "err.voice.cannot_join": "مش قادر أدخل الفويس شات.",
+
+    # ======================================================================
+    # أزرار وواجهة
+    # ======================================================================
+    "btn.pause": "⏸ وقف",
+    "btn.resume": "▶️ كمّل",
+    "btn.skip": "⏭ تخطي",
+    "btn.stop": "⏹ وقف خالص",
+    "btn.loop": "🔁 تكرار",
+    "btn.queue": "📜 الطابور",
+    "btn.close": "✖️ قفل",
+    "btn.back": "↩️ رجوع",
+    "btn.next": "التالي ▶",
+    "btn.prev": "◀ السابق",
+    "btn.help": "📖 الأوامر",
+    "btn.add_group": "➕ ضيفني لجروب",
+    "btn.language": "🌐 اللغة",
+    "btn.source": "🎧 المصدر",
+    "btn.vote": "🗳 التصويت",
+
+    "start.title": "🎧 {name}",
+    "start.body": (
+        "بوت موسيقى للفويس شات.\n"
+        "شغّال من {uptime}، وفي {chats} جروب، و{playing} بيتشغّل دلوقتي.\n\n"
+        "ضيفني في جروب، وبعدها: /play اسم الأغنية"
+    ),
+
+    "help.title": "📖 الأوامر — {section}",
+    "help.choose": "اختار قسم:",
+    "help.section_play": "التشغيل",
+    "help.section_controls": "التحكم",
+    "help.section_queue": "الطابور",
+    "help.section_playlists": "البلاي ليست",
+    "help.section_settings": "الإعدادات",
+    "help.section_admin": "الإدارة",
+    "help.section_extra": "أوامر زيادة",
+    "help.body_play": (
+        "/play <اسم أو لينك> — بحث واختيار، أو تشغيل لينك على طول\n"
+        "/play بالرد على ملف صوتي — يشغّل الملف نفسه\n"
+        "/search <اسم> — نتايج البحث بس، من غير تشغيل\n"
+        "/song <اسم> — ينزّل التراك ويبعتهولك ملف\n"
+        "/radio — محطات راديو جاهزة"
+    ),
+    "help.body_controls": (
+        "/pause و /resume — إيقاف مؤقت وتكملة\n"
+        "/skip — تخطي (مشرف)\n"
+        "/voteskip — تصويت على التخطي\n"
+        "/stop أو /leave — وقف وخروج\n"
+        "/np — كارت اللي بيتشغّل دلوقتي\n"
+        "/volume 1-200 — مستوى الصوت\n"
+        "/seek — مش مدعوم في نسخة py-tgcalls دي"
+    ),
+    "help.body_queue": (
+        "/queue — الطابور بصفحات\n"
+        "/loop off|one|all — التكرار\n"
+        "/shuffle — خلط\n"
+        "/clear — تفريغ الطابور والخروج"
+    ),
+    "help.body_playlists": (
+        "/saveplaylist <اسم> — يحفظ اللي في الطابور\n"
+        "/playlists — كل البلاي ليستات\n"
+        "/loadplaylist <اسم> — يشغّل واحدة\n"
+        "/delplaylist <اسم> — يمسحها"
+    ),
+    "help.body_settings": (
+        "/settings — إعدادات الجروب بأزرار\n"
+        "/setmax <دقايق> — أقصى مدة للتراك\n"
+        "/setvote <نسبة|on|off> — التصويت\n"
+        "/setsource soundcloud|youtube|radio — مصدر البحث\n"
+        "/setlang ar|en — لغة البوت"
+    ),
+    "help.body_admin": (
+        "/stats — حالة البوت\n"
+        "/ping — سرعة الاستجابة\n"
+        "/id — رقم الشات ورقمك\n"
+        "/addsudo و /delsudo و /sudoers — السودو (للمالك)\n"
+        "/reload — إعادة تحميل الأوامر (سودو)"
+    ),
+    "help.body_extra": (
+        "/lyrics <اسم> — كلمات الأغنية\n"
+        "/song <اسم> — تنزيل ملف\n"
+        "/start — عن البوت"
+    ),
+
+    "settings.menu_title": "⚙️ إعدادات الجروب",
+    "settings.menu_body": (
+        "أقصى مدة: {max_duration} دقيقة\n"
+        "التصويت: {vote} ({percent}%)\n"
+        "المصدر: {source}\n"
+        "اللغة: {language}\n"
+        "التشغيلات: {plays}\n\n"
+        "دوس على أي زرار تغيّره."
+    ),
+    "settings.toggled": "اتغيّر: {name} = {value}",
+    "settings.admin_only_buttons": "الأزرار دي للمشرفين والسودو بس.",
+
+    "queue.page": "صفحة {page}/{pages}",
+    "queue.page_empty": "مفيش حاجة في الصفحة دي.",
+
+    "ctl.card_gone": "الكارت ده قديم، استخدم /np.",
+    "ctl.volume_set": "الصوت بقى {volume}.",
+    "ctl.volume_usage": "استخدم: /volume من 1 لـ 200",
+    "ctl.seek_unsupported": "التقديم جوه التراك مش مدعوم في نسخة py-tgcalls اللي شغّالة.",
 }

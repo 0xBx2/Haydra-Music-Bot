@@ -30,6 +30,7 @@ from core.playqueue import ChatQueue, Queues
 from core.sources import Track, mmss
 from core.storage import Storage
 from helpers.thumbs import Thumbnails
+from helpers.ui import controls_keyboard
 
 log = logging.getLogger(__name__)
 
@@ -161,11 +162,13 @@ class Player:
 
         elapsed = self.queue(chat_id).elapsed()
         image = await self._thumbs.get(track, strings.code, played, elapsed)
+        keyboard = controls_keyboard(strings, self.queue(chat_id).paused)
         try:
             if image is not None:
-                await self._bot.send_photo(chat_id, photo=str(image), caption=caption)
+                await self._bot.send_photo(chat_id, photo=str(image), caption=caption,
+                                           reply_markup=keyboard)
             else:
-                await self._bot.send_message(chat_id, caption)
+                await self._bot.send_message(chat_id, caption, reply_markup=keyboard)
         except Exception:
             log.exception("could not send the now-playing card")
 

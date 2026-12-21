@@ -293,12 +293,13 @@ async def main() -> int:
 
     settings_en = Msg("/settings", user_id=2)
     await h["show_settings"](client, settings_en)
-    check("الإعدادات بقت إنجليزي", "Chat settings" in settings_en.sent[-1][0],
+    check("الإعدادات بقت إنجليزي", "Group settings" in settings_en.sent[-1][0],
           settings_en.sent[-1][0][:40])
 
     help_en = Msg("/help", user_id=2)
     await h["help_command"](client, help_en)
-    check("المساعدة إنجليزي", "song name or link" in help_en.sent[-1][0])
+    check("المساعدة إنجليزي", "Pick a section" in help_en.sent[-1][0],
+          help_en.sent[-1][0][:40])
 
     bad_lang = Msg("/setlang fr", user_id=1)
     await h["set_lang"](client, bad_lang)

@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 from pyrogram import Client, filters
-from pyrogram.types import Message
+from pyrogram.types import CallbackQuery, Message
 
-from core.sources import mmss
-from helpers.decorators import guarded
 from helpers.context import Ctx
+from helpers.decorators import guarded
+from helpers.ui import QUEUE, queue_page
 
 
 def register(ctx: Ctx) -> None:
@@ -17,27 +17,27 @@ def register(ctx: Ctx) -> None:
     @guarded
     async def show_queue(_, message: Message) -> None:
         strings = await ctx.strings(message.chat.id)
-        queue = ctx.player.queue(message.chat.id)
-        if queue.is_empty():
-            await message.reply_text(strings("queue.empty"))
+        text, keyboard = queue_page(ctx.player, strings, message.chat.id, 1)
+        await message.reply_text(text, reply_markup=keyboard)
+
+    @bot.on_callback_query(filters.regex(rf"^{QUEUE}:"))
+    @guarded
+    async def queue_page_button(_, query: CallbackQuery) -> None:
+        chat_id = query.message.chat.id
+        strings = await ctx.strings(chat_id)
+        argument = query.data.split(":", 1)[1]
+        if argument == "close":
+            await query.answer()
+            await query.message.delete()
             return
-
-        lines = [strings("queue.header", count=queue.total(),
-                         loop=strings(f"ctrl.loop_{queue.loop}"))]
-        current = queue.current()
-        if current is not None:
-            lines.append(strings("queue.now", title=current.title))
-
-        upcoming = queue.upcoming(10)
-        for index, track in enumerate(upcoming, start=1):
-            lines.append(strings("queue.next", index=index, title=track.title,
-                                 duration=mmss(track.duration)))
-
-        rest = queue.total() - (1 if current else 0) - len(upcoming)
-        if rest > 0:
-            lines.append(strings("queue.more", count=rest))
-        await message.reply_text("\n".join(lines))
-
+        try:
+            page = int(argument)
+        except ValueError:
+            await query.answer(strings("ctl.card_gone"), show_alert=True)
+            return
+        text, keyboard = queue_page(ctx.player, strings, chat_id, page)
+        await query.answer()
+        await query.message.edit_text(text, reply_markup=keyboard)
 
     @bot.on_message(filters.command("loop") & filters.group)
     @guarded

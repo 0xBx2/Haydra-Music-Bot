@@ -247,4 +247,107 @@ STRINGS: dict[str, str] = {
     ),
     "err.voice.no_call": "No voice chat is running in this group. Start one first.",
     "err.voice.cannot_join": "Could not join the voice chat.",
+
+    # ======================================================================
+    # Buttons and interface
+    # ======================================================================
+    "btn.pause": "⏸ Pause",
+    "btn.resume": "▶️ Resume",
+    "btn.skip": "⏭ Skip",
+    "btn.stop": "⏹ Stop",
+    "btn.loop": "🔁 Loop",
+    "btn.queue": "📜 Queue",
+    "btn.close": "✖️ Close",
+    "btn.back": "↩️ Back",
+    "btn.next": "Next ▶",
+    "btn.prev": "◀ Prev",
+    "btn.help": "📖 Commands",
+    "btn.add_group": "➕ Add me to a group",
+    "btn.language": "🌐 Language",
+    "btn.source": "🎧 Source",
+    "btn.vote": "🗳 Voting",
+
+    "start.title": "🎧 {name}",
+    "start.body": (
+        "A music bot for voice chats.\n"
+        "Up for {uptime}, in {chats} chats, {playing} playing right now.\n\n"
+        "Add me to a group, then: /play a song name"
+    ),
+
+    "help.title": "📖 Commands — {section}",
+    "help.choose": "Pick a section:",
+    "help.section_play": "Playback",
+    "help.section_controls": "Controls",
+    "help.section_queue": "Queue",
+    "help.section_playlists": "Playlists",
+    "help.section_settings": "Settings",
+    "help.section_admin": "Admin",
+    "help.section_extra": "Extras",
+    "help.body_play": (
+        "/play <name or link> — search and pick, or play a link straight away\n"
+        "/play replying to an audio file — plays that file\n"
+        "/search <name> — results only, nothing played\n"
+        "/song <name> — download the track and send it as a file\n"
+        "/radio — ready-made radio stations"
+    ),
+    "help.body_controls": (
+        "/pause and /resume\n"
+        "/skip — skip (admin)\n"
+        "/voteskip — vote to skip\n"
+        "/stop or /leave — stop and leave\n"
+        "/np — the now-playing card\n"
+        "/volume 1-200 — volume level\n"
+        "/seek — not supported by this py-tgcalls build"
+    ),
+    "help.body_queue": (
+        "/queue — the queue, paginated\n"
+        "/loop off|one|all\n"
+        "/shuffle\n"
+        "/clear — empty the queue and leave"
+    ),
+    "help.body_playlists": (
+        "/saveplaylist <name> — save what is queued\n"
+        "/playlists — all playlists\n"
+        "/loadplaylist <name> — play one\n"
+        "/delplaylist <name> — delete one"
+    ),
+    "help.body_settings": (
+        "/settings — group settings as buttons\n"
+        "/setmax <minutes> — longest track\n"
+        "/setvote <percent|on|off>\n"
+        "/setsource soundcloud|youtube|radio — search source\n"
+        "/setlang ar|en — bot language"
+    ),
+    "help.body_admin": (
+        "/stats — bot health\n"
+        "/ping — response speed\n"
+        "/id — chat id and yours\n"
+        "/addsudo, /delsudo, /sudoers — sudo (owner)\n"
+        "/reload — reload the command modules (sudo)"
+    ),
+    "help.body_extra": (
+        "/lyrics <name> — song lyrics\n"
+        "/song <name> — download a file\n"
+        "/start — about the bot"
+    ),
+
+    "settings.menu_title": "⚙️ Group settings",
+    "settings.menu_body": (
+        "Max length: {max_duration} min\n"
+        "Voting: {vote} ({percent}%)\n"
+        "Source: {source}\n"
+        "Language: {language}\n"
+        "Plays: {plays}\n\n"
+        "Tap a button to change it."
+    ),
+    "settings.toggled": "Changed: {name} = {value}",
+    "settings.admin_only_buttons": "Those buttons are for admins and sudo only.",
+
+    "queue.page": "page {page}/{pages}",
+    "queue.page_empty": "Nothing on this page.",
+
+    "ctl.card_gone": "That card is old, use /np.",
+    "ctl.volume_set": "Volume is now {volume}.",
+    "ctl.volume_usage": "Use: /volume between 1 and 200",
+    "ctl.seek_unsupported": "Seeking inside a track is not supported by the py-tgcalls build in use.",
 }
